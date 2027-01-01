@@ -16,11 +16,13 @@
 from __future__ import annotations
 
 import argparse
+import functools
+import http.server
 import json
-import os
 import re
 import shutil
 import sys
+import webbrowser
 from collections import Counter
 from html import escape
 from pathlib import Path
@@ -605,6 +607,19 @@ def screen_2_origin(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
     if stk_src:
         stk = img_tag(stk_src, tx + tw - 224, ty + 20, 200, 196)
         out.append(float_loop(pop(stk, tx + tw - 124, ty + 118, t + 0.75, 0.65, 0.3, 1.15), t + 1.45, amp=10, period=3.0))
+    else:
+        scx, scy = tx + tw - 124, ty + 118
+        badge = (
+            f'<g transform="rotate(8 {scx} {scy})">'
+            f'<circle cx="{scx + 6}" cy="{scy + 8}" r="76" fill="{C["shadow"]}" opacity="0.22"/>'
+            f'<circle cx="{scx}" cy="{scy}" r="76" fill="{C["white"]}" stroke="{C["mustard"]}" stroke-width="6"/>'
+            f'<circle cx="{scx}" cy="{scy}" r="60" fill="{C["cream"]}" stroke="{C["navy"]}" stroke-width="2" stroke-dasharray="8 6"/>'
+            + f'<path d="M{scx} {scy - 42}L{scx + 11} {scy - 15}L{scx + 39} {scy - 15}L{scx + 17} {scy + 2}L{scx + 25} {scy + 28}L{scx} {scy + 12}L{scx - 25} {scy + 28}L{scx - 17} {scy + 2}L{scx - 39} {scy - 15}L{scx - 11} {scy - 15}Z" fill="{C["mustard"]}" stroke="{C["navy"]}" stroke-width="2.5"/>'
+            + f'<rect x="{scx - 44}" y="{scy + 24}" width="88" height="24" rx="12" fill="{C["navy"]}"/>'
+            + txt(scx, scy + 42, "ORIGIN", 14, C["white"], 800, font=MONO)
+            + '</g>'
+        )
+        out.append(float_loop(pop(badge, scx, scy, t + 0.75, 0.65, 0.3, 1.15), t + 1.45, amp=9, period=3.0))
 
     out.append(pop(
         polaroid(
@@ -720,6 +735,19 @@ def screen_3_breakthrough(sb: dict, y0: float, t: float, img_map: dict[str, str]
     if stk_src:
         stk = img_tag(stk_src, hx + hw - 224, hy + 12, 198, 211)
         out.append(float_loop(pop(stk, hx + hw - 125, hy + 118, t + 0.7, 0.65, 0.35, 1.14), t + 1.4, amp=9, period=2.8))
+    else:
+        scx, scy = hx + hw - 125, hy + 118
+        badge = (
+            f'<g transform="rotate(-7 {scx} {scy})">'
+            f'<rect x="{scx - 74 + 6}" y="{scy - 74 + 8}" width="148" height="148" rx="34" fill="{C["shadow"]}" opacity="0.22"/>'
+            f'<rect x="{scx - 74}" y="{scy - 74}" width="148" height="148" rx="34" fill="{C["white"]}" stroke="{C["navy"]}" stroke-width="5"/>'
+            f'<rect x="{scx - 60}" y="{scy - 60}" width="120" height="120" rx="24" fill="{C["navy"]}"/>'
+            + f'<path d="M{scx + 8} {scy - 44}L{scx - 24} {scy + 2}H{scx - 2}L{scx - 10} {scy + 36}L{scx + 26} {scy - 10}H{scx + 4}Z" fill="{C["gold"]}" stroke="{C["white"]}" stroke-width="2"/>'
+            + f'<rect x="{scx - 42}" y="{scy + 28}" width="84" height="24" rx="12" fill="{C["coral"]}"/>'
+            + txt(scx, scy + 45, "FLOW", 14, C["white"], 900, font=MONO)
+            + '</g>'
+        )
+        out.append(float_loop(pop(badge, scx, scy, t + 0.7, 0.65, 0.35, 1.14), t + 1.4, amp=8, period=2.8))
 
     slot_front = (
         f'<path d="M{rx - 14} {ry - 10}A16 16 0 0 1 {rx + 2} {ry - 26}H{rx + rw - 2}'
@@ -837,6 +865,19 @@ def screen_4_system(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
     if stk_src:
         stk = img_tag(stk_src, stage_x + stage_w - 238, stage_y + 124, 212, 262)
         out.append(float_loop(pop(stk, stage_x + stage_w - 132, stage_y + 255, t + 1.15, 0.65, 0.4, 1.12), t + 1.85, amp=11, period=2.7))
+    else:
+        scx, scy = stage_x + stage_w - 132, stage_y + 245
+        badge = (
+            f'<g transform="rotate(6 {scx} {scy})">'
+            f'<rect x="{scx - 74 + 5}" y="{scy - 86 + 7}" width="148" height="172" rx="22" fill="{C["shadow"]}" opacity="0.18"/>'
+            f'<rect x="{scx - 74}" y="{scy - 86}" width="148" height="172" rx="22" fill="{C["cream"]}" stroke="{C["ink"]}" stroke-width="4"/>'
+            f'<path d="M{scx - 36} {scy - 86}V{scy - 26}L{scx - 16} {scy - 42}L{scx + 4} {scy - 26}V{scy - 86}" fill="{C["coral"]}"/>'
+            f'<circle cx="{scx}" cy="{scy + 4}" r="30" fill="{C["white"]}" stroke="{C["royal"]}" stroke-width="6"/>'
+            f'<path d="M{scx + 22} {scy + 26}L{scx + 42} {scy + 46}" stroke="{C["navy"]}" stroke-width="8" stroke-linecap="round"/>'
+            + txt(scx, scy + 68, "DOCS", 18, C["navy"], 900, font=MONO)
+            + '</g>'
+        )
+        out.append(float_loop(pop(badge, scx, scy, t + 1.15, 0.65, 0.4, 1.12), t + 1.85, amp=10, period=2.7))
 
     vw, vh, vx_gap, vy_gap = 426, 268, 32, 34
     vx0, vy0 = px + 44, py + 740
@@ -1261,70 +1302,180 @@ def build_all(sb: dict, img_map: dict[str, str], speed: float = 1.0) -> tuple[st
     return long_svg, article_html, meta
 
 
-def render_preview_html(title: str, author: str, article_html: str, total_dur: float) -> str:
-    safe_article = article_html.replace("</template", "<\\/template")
+def render_preview_html(
+    title: str,
+    author: str,
+    digest: str,
+    copy_article_html: str,
+    local_article_html: str,
+    has_local_images: bool,
+    total_dur: float,
+) -> str:
+    safe_copy = copy_article_html.replace("</template", "<\\/template")
+    safe_local = local_article_html.replace("</template", "<\\/template")
+    title_len = len(title)
+    digest_len = len(digest)
+    mode_switch_html = (
+        '<div class="mode-toggle" role="group" aria-label="预览模式切换">'
+        '<button id="btnModePure" class="mode-btn is-active" onclick="setMode(\'pure\')">纯矢量一键排版版（推荐）</button>'
+        '<button id="btnModeLocal" class="mode-btn" onclick="setMode(\'local\')">含本地图预览版</button>'
+        '</div>'
+        if has_local_images
+        else '<span class="pure-badge">纯矢量零外链 · 粘贴即完整保留</span>'
+    )
+    guide_tip = (
+        '点击「一键复制正文到公众号」默认复制<strong>纯矢量零裂图版</strong>，粘贴进公众号编辑器后 100% 保留全部动态排版；如需使用个人照片，请切换到“含本地图预览版”参考位置后在编辑器内补传。'
+        if has_local_images
+        else '当前已是<strong>纯矢量零裂图版</strong>，复制粘贴到微信公众号编辑器后即可直接生效，无需手动传图。'
+    )
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>{escape(title)} · 动态手帐预览</title>
+  <title>{escape(title)} · 公众号预览与一键排版台</title>
   <style>
     * {{ box-sizing: border-box; }}
-    body {{ margin: 0; background: #e8ece9; font-family: -apple-system, 'PingFang SC', sans-serif; color: #17191e; }}
+    body {{ margin: 0; background: #e8ece9; font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; color: #17191e; }}
     .bar {{
-      position: sticky; top: 0; z-index: 20;
+      position: sticky; top: 0; z-index: 30;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
-      padding: 10px 12px; background: rgba(255,255,255,0.96); border-bottom: 1px solid #d5dcd7;
-      backdrop-filter: blur(8px);
+      padding: 10px 14px; background: rgba(255,255,255,0.96); border-bottom: 1px solid #d5dcd7;
+      backdrop-filter: blur(10px);
     }}
+    .group {{ display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }}
     button {{
-      font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px;
+      font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 8px;
       border: 1px solid #c6cec9; background: #fff; color: #17191e; cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
     }}
-    button.primary {{ background: #27346e; color: #fff; border-color: #27346e; }}
+    button:hover {{ background: #f4f6f5; }}
+    button:active {{ transform: scale(0.98); }}
+    button.primary {{ background: #27346e; color: #fff; border-color: #27346e; padding: 7px 15px; }}
+    button.primary:hover {{ background: #1e2959; }}
+    button.ghost {{ background: #f4f0e6; border-color: #dcd4c2; }}
+    .mode-toggle {{ display: inline-flex; background: #edf1ee; padding: 3px; border-radius: 9px; border: 1px solid #d3dad5; }}
+    .mode-btn {{ border: none; background: transparent; padding: 5px 10px; font-size: 12px; border-radius: 6px; color: #47504b; }}
+    .mode-btn.is-active {{ background: #23664c; color: #fff; }}
+    .pure-badge {{ font-size: 12px; color: #23664c; background: #e1f2ea; padding: 5px 10px; border-radius: 99px; font-weight: 600; }}
     .scrub-wrap {{ display: flex; align-items: center; gap: 6px; font-size: 12px; font-family: Menlo, monospace; color: #3d4842; }}
-    input[type=range] {{ width: 140px; accent-color: #27346e; }}
-    #msg {{ font-size: 12px; color: #23664c; font-weight: 600; }}
+    input[type=range] {{ width: 132px; accent-color: #27346e; }}
+    .layout {{
+      max-width: 860px; margin: 18px auto 48px; padding: 0 16px;
+      display: grid; grid-template-columns: minmax(280px, 375px) minmax(240px, 1fr); gap: 22px; align-items: start;
+    }}
+    @media (max-width: 780px) {{
+      .layout {{ grid-template-columns: 1fr; justify-items: center; }}
+      .side {{ width: 100%; max-width: 420px; position: static !important; }}
+    }}
     .phone {{
-      width: 375px; max-width: 100%; margin: 16px auto 40px; background: #fff;
-      box-shadow: 0 10px 36px rgba(23, 35, 29, 0.16); border-radius: 14px; overflow: hidden;
+      width: 375px; max-width: 100%; background: #fff;
+      box-shadow: 0 12px 38px rgba(23, 35, 29, 0.16); border-radius: 14px; overflow: hidden;
     }}
     .phone-head {{ padding: 16px 16px 10px; background: #fff; }}
     .phone-head h1 {{ margin: 0 0 6px; font-size: 19px; line-height: 1.35; }}
     .phone-head .meta {{ font-size: 12px; color: #7f8782; }}
     .phone-foot {{ padding: 16px; font-size: 12px; text-align: center; color: #7f8782; background: #fff; }}
+    .side {{ position: sticky; top: 76px; display: flex; flex-direction: column; gap: 14px; }}
+    .panel {{
+      background: #fff; border: 1px solid #d5dcd7; border-radius: 12px; padding: 16px;
+      box-shadow: 0 6px 20px rgba(23, 35, 29, 0.06);
+    }}
+    .panel h2 {{ margin: 0 0 10px; font-size: 15px; color: #17191e; }}
+    .steps {{ margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; color: #363d39; }}
+    .field-label {{ display: flex; justify-content: space-between; font-size: 12px; color: #5b635e; margin: 10px 0 4px; font-weight: 600; }}
+    .field-box {{
+      background: #f6f8f7; border: 1px solid #dfe5e1; border-radius: 8px;
+      padding: 8px 10px; font-size: 13px; line-height: 1.5; color: #17191e; word-break: break-word;
+    }}
+    .tip {{ margin-top: 12px; font-size: 12px; line-height: 1.6; color: #4d5550; background: #faf5e6; border: 1px solid #eadcb4; border-radius: 8px; padding: 10px 12px; }}
+    .btn-block {{ width: 100%; margin-top: 10px; }}
+    .toast {{
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+      background: #17191e; color: #fff; padding: 10px 18px; border-radius: 99px;
+      font-size: 13px; font-weight: 600; box-shadow: 0 10px 28px rgba(0,0,0,0.22);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; z-index: 60;
+    }}
+    .toast.is-show {{ opacity: 1; transform: translateX(-50%) translateY(-4px); }}
   </style>
 </head>
 <body>
   <div class="bar">
-    <button onclick="replay()">重播</button>
-    <button id="toggleBtn" onclick="togglePlay()">暂停</button>
-    <div class="scrub-wrap">
-      <input id="scrub" type="range" min="0" max="{total_dur:.1f}" step="0.1" value="0" oninput="seekTo(this.value)"/>
-      <span id="timeTxt">0.0 / {total_dur:.1f}s</span>
+    <div class="group">
+      <button onclick="replay()">重播</button>
+      <button id="toggleBtn" onclick="togglePlay()">暂停</button>
+      <div class="scrub-wrap">
+        <input id="scrub" type="range" min="0" max="{total_dur:.1f}" step="0.1" value="0" oninput="seekTo(this.value)"/>
+        <span id="timeTxt">0.0 / {total_dur:.1f}s</span>
+      </div>
+      <button onclick="expandAll()">一键展开全部</button>
     </div>
-    <button onclick="expandAll()">一键展开全部</button>
-    <button class="primary" onclick="copyIt()">复制到公众号</button>
-    <span id="msg"></span>
-  </div>
-  <div class="phone">
-    <div class="phone-head">
-      <h1>{escape(title)}</h1>
-      <div class="meta">{escape(author)} · 渐进式动态 SVG 预览（全程约 {total_dur:.0f} 秒）</div>
+    <div class="group">
+      {mode_switch_html}
+      <button class="primary" onclick="copyWechat()">一键复制正文到公众号</button>
     </div>
-    <div id="art"></div>
-    <div class="phone-foot">预览结束 · 打开后自动按时间轴生长</div>
   </div>
-  <template id="src">{safe_article}</template>
+
+  <div class="layout">
+    <div class="phone">
+      <div class="phone-head">
+        <h1>{escape(title)}</h1>
+        <div class="meta">{escape(author)} · 动态 SVG 预览（约 {total_dur:.0f} 秒）</div>
+      </div>
+      <div id="art"></div>
+      <div class="phone-foot">预览结束 · 打开后自动按时间轴生长</div>
+    </div>
+
+    <aside class="side">
+      <div class="panel">
+        <h2>3 步一键排版到公众号</h2>
+        <ol class="steps">
+          <li>点上方或下方<strong>「一键复制正文到公众号」</strong>；</li>
+          <li>打开公众号后台 → 新建图文 → 点进正文区按 <strong>Ctrl / ⌘ + V</strong>；</li>
+          <li>分别复制标题和摘要填入对应栏位，发手机预览确认即可。</li>
+        </ol>
+        <button class="primary btn-block" onclick="copyWechat()">一键复制正文到公众号（推荐纯矢量版）</button>
+        <div class="tip">{guide_tip}</div>
+      </div>
+
+      <div class="panel">
+        <h2>发布栏位快捷复制</h2>
+        <div class="field-label"><span>文章标题</span><span>{title_len} 字</span></div>
+        <div class="field-box" id="titleText">{escape(title)}</div>
+        <button class="ghost btn-block" onclick="copyPlain('titleText', '已复制文章标题')">复制标题</button>
+
+        <div class="field-label"><span>摘要（微信上限 54 字）</span><span>{digest_len} / 54 字</span></div>
+        <div class="field-box" id="digestText">{escape(digest)}</div>
+        <button class="ghost btn-block" onclick="copyPlain('digestText', '已复制文章摘要')">复制摘要</button>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <template id="src-pure">{safe_copy}</template>
+  <template id="src-local">{safe_local}</template>
   <script>
-    const src = document.getElementById('src').innerHTML;
+    const srcPure = document.getElementById('src-pure').innerHTML;
+    const srcLocal = document.getElementById('src-local').innerHTML;
     const total = {total_dur:.2f};
     const scrub = document.getElementById('scrub');
     const timeTxt = document.getElementById('timeTxt');
     const toggleBtn = document.getElementById('toggleBtn');
-    const msg = document.getElementById('msg');
+    const toastEl = document.getElementById('toast');
+    let currentMode = 'pure';
     let paused = false;
+    let toastTimer = null;
+
+    function showToast(text) {{
+      toastEl.textContent = text;
+      toastEl.classList.add('is-show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('is-show'), 3200);
+    }}
+    function activeHtml() {{
+      return currentMode === 'local' ? srcLocal : srcPure;
+    }}
     function svgs() {{ return Array.from(document.querySelectorAll('#art svg')); }}
     function syncUi() {{
       const list = svgs();
@@ -1341,14 +1492,24 @@ def render_preview_html(title: str, author: str, article_html: str, total_dur: f
     }}
     function replay() {{
       const art = document.getElementById('art');
+      const html = activeHtml();
       art.innerHTML = '';
       paused = false;
       toggleBtn.textContent = '暂停';
       requestAnimationFrame(() => {{
-        art.innerHTML = src;
+        art.innerHTML = html;
         scrub.value = 0;
         timeTxt.textContent = `0.0 / ${{total.toFixed(1)}}s`;
       }});
+    }}
+    function setMode(mode) {{
+      currentMode = mode;
+      const bp = document.getElementById('btnModePure');
+      const bl = document.getElementById('btnModeLocal');
+      if (bp) bp.classList.toggle('is-active', mode === 'pure');
+      if (bl) bl.classList.toggle('is-active', mode === 'local');
+      replay();
+      showToast(mode === 'pure' ? '已切换为纯矢量一键排版版' : '已切换为含本地图预览版');
     }}
     function togglePlay() {{
       paused = !paused;
@@ -1366,15 +1527,60 @@ def render_preview_html(title: str, author: str, article_html: str, total_dur: f
       seekTo(total);
       scrub.value = total.toFixed(1);
     }}
-    async function copyIt() {{
+    function fallbackCopyHtml(html) {{
+      const box = document.createElement('div');
+      box.setAttribute('contenteditable', 'true');
+      box.style.position = 'fixed';
+      box.style.left = '-9999px';
+      box.style.top = '0';
+      box.innerHTML = html;
+      document.body.appendChild(box);
+      const sel = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(box);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      const ok = document.execCommand('copy');
+      sel.removeAllRanges();
+      document.body.removeChild(box);
+      return ok;
+    }}
+    async function copyWechat() {{
+      // 一键复制始终默认输出纯矢量零外链版，确保粘进公众号 0 裂图
+      const html = srcPure;
       try {{
-        await navigator.clipboard.write([new ClipboardItem({{
-          'text/html': new Blob([src], {{ type: 'text/html' }}),
-          'text/plain': new Blob([src], {{ type: 'text/plain' }})
-        }})]);
-        msg.textContent = '已复制，可粘贴到公众号编辑器';
+        if (navigator.clipboard && window.ClipboardItem) {{
+          await navigator.clipboard.write([new ClipboardItem({{
+            'text/html': new Blob([html], {{ type: 'text/html' }}),
+            'text/plain': new Blob([html], {{ type: 'text/plain' }})
+          }})]);
+        }} else if (!fallbackCopyHtml(html)) {{
+          throw new Error('fallback failed');
+        }}
+        showToast('已复制！打开公众号后台新建图文，在正文区按 Ctrl/⌘ + V 即可完成排版');
       }} catch (e) {{
-        msg.textContent = '复制失败，请手动打开 article.html 复制';
+        if (fallbackCopyHtml(html)) {{
+          showToast('已复制！打开公众号后台新建图文，在正文区按 Ctrl/⌘ + V 即可完成排版');
+        }} else {{
+          showToast('自动复制受限，建议加 --serve 启动本地预览后再点复制');
+        }}
+      }}
+    }}
+    async function copyPlain(elId, okMsg) {{
+      const text = document.getElementById(elId).textContent || '';
+      try {{
+        await navigator.clipboard.writeText(text);
+        showToast(okMsg);
+      }} catch (e) {{
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(ok ? okMsg : '复制失败，请手动选中复制');
       }}
     }}
     replay();
@@ -1480,20 +1686,15 @@ def resolve_local_assets(sb: dict, out_dir: Path, assets_dir: Path | None) -> di
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="生成微信公众号渐进式动态 SVG 年度复盘长图")
+    ap = argparse.ArgumentParser(description="生成微信公众号渐进式动态 SVG 年度复盘长图（本地预览 + 一键复制排版）")
     ap.add_argument("review_json", help="review.json 路径")
-    ap.add_argument("--out", required=True, help="输出目录（将生成 preview.html / article.html / long.svg 等）")
+    ap.add_argument("--out", required=True, help="输出目录（将生成 preview.html / article-copy.html / article.html / long.svg 等）")
     ap.add_argument("--assets-dir", help="用户本地配图目录（可选）")
     ap.add_argument("--speed", type=float, default=1.0, help="动画时间轴缩放（>1 变慢，<1 变快）")
-    ap.add_argument("--check-env", action="store_true", help="仅检查可选微信推送环境变量是否配置")
+    ap.add_argument("--serve", action="store_true", help="生成后启动本地 HTTP 预览服务（推荐，避免 file:// 剪贴板限制）")
+    ap.add_argument("--port", type=int, default=8765, help="本地预览服务端口（默认 8765）")
+    ap.add_argument("--open", action="store_true", help="生成或启动服务后自动在浏览器打开 preview.html")
     args = ap.parse_args()
-
-    if args.check_env:
-        has_id = bool(os.environ.get("WECHAT_APPID"))
-        has_sec = bool(os.environ.get("WECHAT_SECRET"))
-        print(f"WECHAT_APPID: {'已配置' if has_id else '未配置'}")
-        print(f"WECHAT_SECRET: {'已配置' if has_sec else '未配置'}")
-        return 0 if (has_id and has_sec) else 1
 
     json_path = Path(args.review_json).expanduser().resolve()
     out_dir = Path(args.out).expanduser().resolve()
@@ -1506,6 +1707,12 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     sb = json.loads(json_path.read_text(encoding="utf-8"))
     img_map = resolve_local_assets(sb, out_dir, assets_dir)
+    # 纯矢量一键复制版：仅保留 http(s) 线上图片，本地相对路径全部降级为纯 SVG 矢量元素，粘进公众号 0 裂图
+    pure_img_map = {
+        k: (v if isinstance(v, str) and v.startswith(("http://", "https://")) else "")
+        for k, v in img_map.items()
+    }
+    has_local_images = any(isinstance(v, str) and v.startswith("assets/") for v in img_map.values())
 
     # 导出按模块汇总的纯文本供审稿检查
     sections_md = [f"# {sb['meta']['title']}\n\n{sb['meta']['digest']}"]
@@ -1516,24 +1723,55 @@ def main() -> int:
     (out_dir / "storyboard_text.md").write_text("\n\n".join(sections_md) + "\n", encoding="utf-8")
 
     long_svg, article_html, meta = build_all(sb, img_map, speed=args.speed)
+    _, copy_article_html, _ = build_all(sb, pure_img_map, speed=args.speed)
     (out_dir / "long.svg").write_text(long_svg, encoding="utf-8")
     (out_dir / "article.html").write_text(article_html, encoding="utf-8")
+    (out_dir / "article-copy.html").write_text(copy_article_html, encoding="utf-8")
     (out_dir / "timeline.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    (out_dir / "preview.html").write_text(
-        render_preview_html(sb["meta"]["title"], sb["meta"].get("author", sb["meta"]["ownerName"]), article_html, meta["total_duration"]),
+    preview_path = out_dir / "preview.html"
+    preview_path.write_text(
+        render_preview_html(
+            title=sb["meta"]["title"],
+            author=sb["meta"].get("author", sb["meta"]["ownerName"]),
+            digest=sb["meta"].get("digest", ""),
+            copy_article_html=copy_article_html,
+            local_article_html=article_html,
+            has_local_images=has_local_images,
+            total_dur=meta["total_duration"],
+        ),
         encoding="utf-8",
     )
 
-    issues = audit_wechat_svg(article_html)
+    print("[审计 1/2] 本地预览版 article.html")
+    issues_local = audit_wechat_svg(article_html)
+    print("[审计 2/2] 一键复制纯矢量版 article-copy.html")
+    issues_copy = audit_wechat_svg(copy_article_html)
     print(f"已生成: {out_dir}")
     print(f"总屏数: {meta['num_screens']} | 总时长: {meta['total_duration']}s | 总尺寸: {meta['width']}x{meta['height']}")
     for s in meta["screens"]:
         print(f"  屏 {s['screen']}: start={s['start']:>5.2f}s  settle={s['settle']:>5.2f}s  end={s['end']:>5.2f}s")
+    print(f"预览与一键排版台: {preview_path}")
 
-    if any(v.startswith("assets/") for v in img_map.values()):
-        print("[TIP] 当前 SVG 内包含本地图片路径：浏览器打开 preview.html 可完整预览；若粘贴进公众号，请先在编辑器补传本地图，或配合微信图床工具替换 URL。")
+    if issues_local or issues_copy:
+        return 1
 
-    return 1 if issues else 0
+    if args.serve:
+        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(out_dir))
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)
+        url = f"http://127.0.0.1:{args.port}/preview.html"
+        print(f"\n[SERVE] 本地预览已启动: {url} （按 Ctrl+C 停止）")
+        if args.open:
+            webbrowser.open(url)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print("\n已停止预览服务。")
+        finally:
+            server.server_close()
+    elif args.open:
+        webbrowser.open(preview_path.as_uri())
+
+    return 0
 
 
 if __name__ == "__main__":

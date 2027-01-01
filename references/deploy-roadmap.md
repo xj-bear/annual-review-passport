@@ -1,28 +1,33 @@
-# 交付指南与 Phase 2 发布路线图
+# 本地预览与一键排版交付指南
 
-## Phase 1（当前版本）：本地生成与手动交付
+当前版本专注于**先把作品高质量做出来，并提供零门槛的预览与公众号一键复制排版体验**，不耦合任何自动发布或 API 密钥配置。
 
-1. **互动护照网页（`<target_dir>/web/`）**
-   - 本地调试：`cd <target_dir>/web && npm install && npm run dev`（访问 `http://localhost:5173`）
-   - 静态产物构建：`npm run build`（生成纯静态 `<target_dir>/web/dist/`，可托管到任意静态平台：Cloudflare Pages、Vercel、GitHub Pages、Netlify 等）
+## 1. 微信公众号动态 SVG 长图（`<target_dir>/wechat/`）
 
-2. **微信公众号动态 SVG 长图（`<target_dir>/wechat/`）**
-   - 浏览器打开 `<target_dir>/wechat/preview.html`：
-     - 可拖时间轴检查每一屏动画节奏；
-     - 点击「一键展开全部」检查全部文字是否挤压或溢出；
-     - 点击「复制到公众号」→ 粘贴进微信公众号后台正文区 → 填标题、摘要、封面 → 先发手机预览确认，再决定是否群发。
+运行命令生成并自动打开预览排版台：
 
----
+```bash
+python3 <skill_dir>/scripts/build_wechat_svg.py <target_dir>/review.json --out <target_dir>/wechat --assets-dir <target_dir>/assets --serve --open
+```
 
-## Phase 2（后续迭代规划）：Cloudflare Pages 一键发布
+在浏览器 `http://127.0.0.1:8765/preview.html` 中按 **3 步一键排版**：
+1. 拖动时间轴或点「一键展开全部」，检查每一屏动画节奏和文字是否挤压；
+2. 点击**「一键复制正文到公众号」**（默认复制纯矢量零裂图版 `article-copy.html`），打开公众号后台 → 新建图文 → 点进正文区按 `Ctrl / ⌘ + V`；
+3. 依次点击右侧栏的「复制标题」「复制摘要」填入对应栏位，发手机预览确认后自行决定发布时间。
 
-后续版本计划在 `scripts/` 中新增独立部署脚本（与 Phase 1 完全解耦，按需启用）：
+> 如果在 `review.json` 中配置了本地照片，预览台右上角可随时在「纯矢量一键排版版（推荐）」与「含本地图预览版」之间切换对照。
 
-- `deploy_cloudflare_pages.py`：
-  1. 检查本地 `wrangler` CLI 与账号登录态（或 `CLOUDFLARE_API_TOKEN` 环境变量）；
-  2. 执行 `npm run build` 产出纯静态 `dist/`；
-  3. 调用 `wrangler pages deploy dist --project-name <name>` 部署到 Cloudflare Pages；
-  4. 自动提取返回的线上地址（如 `https://<project>.pages.dev`），可选回写到 `review.json` 的 `meta.sourceUrl` 与 `meta.homeUrl`；
-  5. 重新生成公众号长图并在底部引导读者点击「阅读原文」直达互动网页版。
+## 2. 互动护照网页（`<target_dir>/web/`）
 
-> 在 Phase 2 完成前，用户若已有域名或自行执行过 `wrangler pages deploy`，只需把线上 URL 填入 `review.json` 的 `meta.homeUrl` / `meta.sourceUrl` 即可生效。
+```bash
+cd <target_dir>/web
+npm install
+npm run dev      # 本地预览 http://localhost:5173
+npm run build    # 构建纯静态产物到 dist/
+```
+
+`dist/` 目录是纯静态站点，可随时按需拖入任何静态托管平台浏览。
+
+## 3. 后续可选升级：Cloudflare Pages 部署
+
+等模板本身打磨满意后，后续可按需独立新增部署脚本，自动将 `dist/` 发布到 Cloudflare Pages 并把线上链接回填到 `review.json` 的 `meta.homeUrl` / `meta.sourceUrl` 中。当前阶段无需任何云端账号或环境变量。

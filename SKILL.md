@@ -11,8 +11,9 @@ description: >-
 本技能帮助你把任意用户的年度经历，通过**访谈**或**文章导入**整理为统一的 `review.json` 数据源，并一键编排出双端复盘作品：
 
 1. **互动护照网页（`web/`）**：React + Vite + TypeScript 静态站点，桌面端墨绿切割垫 3D 翻书（含可展开实践清单折页），移动端 19 张可拖拽卡片。已砍掉配音与外部音频依赖，仅保留可开关的纸张翻页音效，零门槛部署。
-2. **微信公众号渐进式动态 SVG 长图（`wechat/`）**：纯 SVG + SMIL 原生动画，打开即按时间轴逐屏生长，末尾带点击拆开来年特别签。自带本地 `preview.html`（含时间轴拖拽、重播、一键复制到公众号）和合规白名单审计。
+2. **微信公众号渐进式动态 SVG 长图（`wechat/`）**：纯 SVG + SMIL 原生动画，打开即按时间轴逐屏生长，末尾带点击拆开来年特别签。自带「预览 + 一键复制排版台」`preview.html`（手机模拟框、时间轴拖拽、重播、一键展开、纯矢量 0 裂图一键复制正文/标题/摘要）和合规白名单审计。
 
+> 当前版本聚焦**内容整理、双端生成、预览与公众号一键复制排版**，暂不集成自动发布或公众号草稿箱 API，零 key 即可上手。
 > 所有命令中的 `<skill_dir>` 指本 `SKILL.md` 所在目录。
 
 ## 核心铁律
@@ -65,25 +66,30 @@ cd <target_dir>/web && npm install && npm run build
 npm run dev   # 本地预览 http://localhost:5173
 ```
 
-### Step 5：生成微信公众号动态 SVG 长图与合规审计
+### Step 5：生成微信公众号动态 SVG 预览与一键排版台
 
 生成前如涉及自定义修改，请先读 [wechat-svg-rules.md](./references/wechat-svg-rules.md)。
 
 ```bash
-python3 <skill_dir>/scripts/build_wechat_svg.py <target_dir>/review.json --out <target_dir>/wechat --assets-dir <target_dir>/assets
+python3 <skill_dir>/scripts/build_wechat_svg.py <target_dir>/review.json --out <target_dir>/wechat --assets-dir <target_dir>/assets --serve --open
 ```
 
 可选参数：
 - `--speed 1.15`：整体放慢 15%（`0.85` 为加快 15%）。
+- `--port 8765`：指定本地预览服务端口（默认 `8765`；加 `--serve` 可避免双击 `file://` 导致的浏览器剪贴板限制）。
 
 验证标准：
 - 命令返回码必须为 `0`；
-- 终端输出 `[PASS] 0 违规，完全符合微信公众号 SVG 白名单` 且体积 `< 600 KB`；
-- 提醒用户在浏览器打开 `<target_dir>/wechat/preview.html` 拖时间轴检查文字挤压、折行与图片显示（如使用了本地图片，提示粘贴到公众号后台后需在编辑器内替换或通过图床工具上传）。
+- 终端输出两个版本的审计结果（`article.html` 与纯矢量一键复制版 `article-copy.html`）均为 `[PASS] 0 违规，完全符合微信公众号 SVG 白名单` 且体积 `< 600 KB`；
+- 引导用户在 `preview.html` 中拖时间轴/点「一键展开全部」确认无文字挤压；有本地图片时可切换「纯矢量一键排版版（推荐）」与「含本地图预览版」对比。
 
-### Step 6：交付产物与后续发布说明
+### Step 6：交付产物与 3 步一键排版指引
 
 向用户清晰汇总：
 1. 互动网页项目路径、本地构建结果与预览命令（`npm run dev` / `dist/`）；
-2. 公众号动态长图路径：`<target_dir>/wechat/preview.html`（点击顶部「复制到公众号」按钮粘贴到公众号编辑器即可）、`article.html`、`long.svg`；
-3. 提醒当前为 Phase 1（本地生成与预览），如需了解 Cloudflare Pages 一键发布与回填原文链接的后续规划，参阅 [deploy-roadmap.md](./references/deploy-roadmap.md)。
+2. 公众号动态长图预览台：`<target_dir>/wechat/preview.html`（以及 `article-copy.html` 纯矢量零外链版、`article.html` 本地预览版、`long.svg`）；
+3. 3 步一键排版到公众号：
+   1. 点「一键复制正文到公众号」（默认复制纯矢量版，粘进编辑器 0 裂图）；
+   2. 打开公众号后台 → 新建图文 → 点进正文区按 `Ctrl / ⌘ + V`；
+   3. 依次点「复制标题」「复制摘要」填入对应栏位，发手机预览确认即可。
+4. 更多本地交付细节参阅 [deploy-roadmap.md](./references/deploy-roadmap.md)。
