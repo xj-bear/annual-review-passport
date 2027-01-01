@@ -22,6 +22,7 @@ description: >-
 - **绝不编造事实**：所有数字、时间、项目、成果、情绪与引语必须来自用户的真实输入或明确确认。禁止擅自虚构或夸大。
 - **先确认事实清单，再渲染编排**：在写入正式产物前，必须先用 `validate_review.py --checklist` 生成事实核对清单并经用户点头。
 - **隐私与凭证安全**：不要替用户自动发布公众号或公开部署；任何 API Key / AppSecret 仅由用户在本地环境变量自行管理，禁止写入仓库文件。
+- **严守微信 SVG 卡片字数上限**：生成前必须遵守 [schema.md](./references/schema.md) 的全 9 屏字数安全线；`validate_review.py` 未做到 `0 ERROR`、`build_wechat_svg.py` 未做到 `0 违规 / 0 越界` 前，不得向用户交付最终成品。
 
 ## 标准工作流（6 步）
 
@@ -41,7 +42,10 @@ description: >-
 
 按 [schema.md](./references/schema.md) 的字段与字数安全线整理出一份完整的 `review.json`：
 - 可以从 [sample-review.json](./examples/sample-review.json) 复制结构再逐项替换成用户内容；
-- 关键防溢出约束：微信摘要 `meta.digest` **≤ 54 字**、12 枚印章标题 ≤ 6 字、5 步柱状图 `shortLabel` ≤ 5 字；
+- 关键防溢出约束（详细全 9 屏阈值见 [schema.md](./references/schema.md)）：
+  - 微信摘要 `meta.digest` **≤ 54 字**（硬上限）、标题 `meta.title` 推荐 ≤ 28 字；
+  - 高危易超长卡片槽位：`origin.steps[].desc` 推荐 **≤ 13 字**（硬上限 22，超过 13 字将自动折 2 行）、`archive.tags[].desc` 推荐 **≤ 13 字**（硬上限 22）、`life.advisors[].lines[]` 推荐 **≤ 14 字**（硬上限 17）；
+  - 12 枚印章标题推荐 ≤ 5.5 字、5 步柱状图 `shortLabel` 推荐 ≤ 4 字；
 - 在用户的独立工作目录保存 `review.json`（推荐放在 `<target_dir>/review.json`）。
 
 ### Step 3：校验数据结构与事实清单
@@ -50,8 +54,8 @@ description: >-
 python3 <skill_dir>/scripts/validate_review.py <target_dir>/review.json --assets-dir <target_dir>/assets --checklist
 ```
 
-- 若出现 `[ERROR]`，必须修正后再继续；
-- 若出现 `[WARN]`（例如字数偏长），建议精简润色以免卡片挤压；
+- 若出现 `[ERROR]`（包含缺失字段或 `origin.steps[].desc`、`archive.tags[].desc`、`life.advisors[].lines[]` 等越界阻断项），必须先精简文案修正后再继续；
+- 若出现 `[WARN]`（例如接近单行上限但仍在安全区内），建议尽量精简润色，避免卡片折行或字号缩得过小；
 - 将生成的事实核对清单展示给用户，请用户确认全部数字和表述无误。
 
 ### Step 4：初始化工作目录并生成网页端

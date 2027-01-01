@@ -20,6 +20,19 @@ def get_path(data: dict[str, Any], dotted: str) -> Any:
     return cur
 
 
+def visual_units(s: str) -> float:
+    """估算字符串在 SVG 卡片里的视觉宽度单位（汉字/全角=1.0，空格=0.32，其他半角=0.58）。"""
+    total = 0.0
+    for ch in s:
+        if ord(ch) > 0x2E7F:
+            total += 1.0
+        elif ch == " ":
+            total += 0.32
+        else:
+            total += 0.58
+    return total
+
+
 def check_len(
     issues: list[tuple[str, str]],
     value: Any,
@@ -31,6 +44,27 @@ def check_len(
         return
     if len(value) > limit:
         issues.append((level, f"{label} 长度为 {len(value)} 字，建议/上限为 {limit} 字（当前: {value[:24]}…）"))
+
+
+def check_units(
+    issues: list[tuple[str, str]],
+    value: Any,
+    warn_limit: float,
+    error_limit: float,
+    label: str,
+) -> None:
+    if not isinstance(value, str):
+        return
+    u = visual_units(value)
+    snippet = value if len(value) <= 24 else value[:22] + "…"
+    if u > error_limit:
+        issues.append(
+            ("ERROR", f"{label} 视觉宽度 {u:.1f}，超过硬上限 {error_limit:g}（推荐 ≤ {warn_limit:g}，当前: {snippet}）")
+        )
+    elif u > warn_limit:
+        issues.append(
+            ("WARN", f"{label} 视觉宽度 {u:.1f}，超过推荐值 {warn_limit:g}（硬上限 {error_limit:g}，当前: {snippet}）")
+        )
 
 
 def validate(data: dict[str, Any], assets_dir: Path | None = None) -> list[tuple[str, str]]:
@@ -74,7 +108,10 @@ def validate(data: dict[str, Any], assets_dir: Path | None = None) -> list[tuple
         check_len(issues, digest, 54, "meta.digest（微信摘要）", level="ERROR")
     title = get_path(data, "meta.title")
     if isinstance(title, str):
-        check_len(issues, title, 32, "meta.title（公众号标题）", level="WARN")
+        if len(title) > 36:
+            issues.append(("WARN", f"meta.title（公众号标题）长度为 {len(title)} 字，强烈建议精简到 ≤ 28 字（当前: {title[:24]}…）"))
+        elif len(title) > 28:
+            issues.append(("WARN", f"meta.title（公众号标题）长度为 {len(title)} 字，建议 ≤ 28 字（当前: {title[:24]}…）"))
 
     theme = get_path(data, "meta.theme")
     palettes_file = Path(__file__).resolve().parents[1] / "themes" / "palettes.json"
@@ -112,24 +149,66 @@ def validate(data: dict[str, Any], assets_dir: Path | None = None) -> list[tuple
     if isinstance(fortunes, list) and len(fortunes) < 1:
         issues.append(("ERROR", "backCover.eggFortunes 至少需要 1 条彩蛋签"))
 
-    # 防溢出字数安全线
-    stamps = get_path(data, "opening.stamps") or []
-    for i, s in enumerate(stamps):
-        check_len(issues, s.get("title"), 6, f"opening.stamps[{i}].title")
-        check_len(issues, s.get("tag"), 8, f"opening.stamps[{i}].tag")
+    # 全 9 屏防溢出视觉宽度安全线（WARN 推荐线 / ERROR 硬阻断线）
+    for i, s in enumerate(get_path(data, "opening.stamps") or []):
+        check_units(issues, s.get("title"), 5.5, 7, f"opening.stamps[{i}].title")
+        check_units(issues, s.get("tag"), 6, 8.5, f"opening.stamps[{i}].tag")
 
-    visas = get_path(data, "system.visas") or []
-    for i, v in enumerate(visas):
-        check_len(issues, v.get("title"), 9, f"system.visas[{i}].title")
+    for i, st in enumerate(get_path(data, "origin.steps") or []):
+        check_units(issues, st.get("title"), 7, 9.5, f"origin.steps[{i}].title")
+        check_units(issues, st.get("desc"), 13, 22, f"origin.steps[{i}].desc")
+    for i, ln in enumerate(get_path(data, "origin.introLines") or []):
+        check_units(issues, ln, 13, 16, f"origin.introLines[{i}]")
+    for i, b in enumerate(get_path(data, "origin.badges") or []):
+        check_units(issues, b, 7, 9, f"origin.badges[{i}]")
 
-    pipeline = get_path(data, "rhythm.pipeline") or []
-    for i, b in enumerate(pipeline):
-        check_len(issues, b.get("shortLabel"), 5, f"rhythm.pipeline[{i}].shortLabel")
-        check_len(issues, b.get("label"), 10, f"rhythm.pipeline[{i}].label")
+    for i, item in enumerate(get_path(data, "breakthrough.receiptItems") or []):
+        if isinstance(item, list) and len(item) >= 2:
+            check_units(issues, item[0], 9.5, 12, f"breakthrough.receiptItems[{i}][0]")
+            check_units(issues, item[1], 6.5, 8.5, f"breakthrough.receiptItems[{i}][1]")
+    for i, m in enumerate(get_path(data, "breakthrough.wechatMetrics") or []):
+        check_units(issues, m.get("label"), 9, 12, f"breakthrough.wechatMetrics[{i}].label")
+        check_units(issues, m.get("sub"), 15, 19, f"breakthrough.wechatMetrics[{i}].sub")
+    for i, node in enumerate(get_path(data, "breakthrough.nodes") or []):
+        check_units(issues, node.get("title"), 7, 9, f"breakthrough.nodes[{i}].title")
+        for j, dl in enumerate(node.get("descLines") or []):
+            check_units(issues, dl, 8, 10, f"breakthrough.nodes[{i}].descLines[{j}]")
 
-    tags = get_path(data, "archive.tags") or []
-    for i, tg in enumerate(tags):
-        check_len(issues, tg.get("tag"), 14, f"archive.tags[{i}].tag")
+    for i, v in enumerate(get_path(data, "system.visas") or []):
+        check_units(issues, v.get("title"), 8, 10, f"system.visas[{i}].title")
+        for j, sl in enumerate(v.get("subLines") or []):
+            check_units(issues, sl, 11, 14, f"system.visas[{i}].subLines[{j}]")
+
+    for i, b in enumerate(get_path(data, "rhythm.pipeline") or []):
+        check_units(issues, b.get("label"), 6.5, 8.5, f"rhythm.pipeline[{i}].label")
+        check_units(issues, b.get("shortLabel"), 4, 5.5, f"rhythm.pipeline[{i}].shortLabel")
+        check_units(issues, b.get("sub"), 8, 10.5, f"rhythm.pipeline[{i}].sub")
+    check_units(issues, get_path(data, "rhythm.note"), 26, 34, "rhythm.note")
+
+    for i, adv in enumerate(get_path(data, "life.advisors") or []):
+        for j, ln in enumerate(adv.get("lines") or []):
+            check_units(issues, ln, 14, 17, f"life.advisors[{i}].lines[{j}]")
+    for i, item in enumerate(get_path(data, "life.happyItems") or []):
+        if isinstance(item, list):
+            for j, ln in enumerate(item):
+                check_units(issues, ln, 13, 16, f"life.happyItems[{i}][{j}]")
+
+    for i, st in enumerate(get_path(data, "archive.stats") or []):
+        check_units(issues, st.get("label"), 7, 9, f"archive.stats[{i}].label")
+        check_units(issues, st.get("sub"), 10, 13, f"archive.stats[{i}].sub")
+    for i, tg in enumerate(get_path(data, "archive.tags") or []):
+        check_units(issues, tg.get("tag"), 11, 14, f"archive.tags[{i}].tag")
+        check_units(issues, tg.get("desc"), 13, 22, f"archive.tags[{i}].desc")
+
+    for i, m in enumerate(get_path(data, "summary.metrics") or []):
+        check_units(issues, m.get("sub"), 16, 20, f"summary.metrics[{i}].sub")
+        check_units(issues, m.get("pill"), 7, 9, f"summary.metrics[{i}].pill")
+    for i, ln in enumerate(get_path(data, "summary.closingLines") or []):
+        check_units(issues, ln, 19, 23, f"summary.closingLines[{i}]")
+
+    for i, ft in enumerate(get_path(data, "backCover.eggFortunes") or []):
+        for j, ln in enumerate(ft.get("lines") or []):
+            check_units(issues, ln, 18, 22, f"backCover.eggFortunes[{i}].lines[{j}]")
 
     # 资源路径检查（可选，留空走矢量占位）
     assets = get_path(data, "assets") or {}

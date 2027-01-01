@@ -56,6 +56,8 @@ def apply_svg_theme(theme_id: str | None) -> tuple[str, str]:
 EASE = 'calcMode="spline" keyTimes="0;1" keySplines="0.42 0 0.58 1"'
 POP_EASE = 'calcMode="spline" keyTimes="0;0.72;1" keySplines="0.28 0 0.35 1;0.5 0 0.5 1"'
 
+overflow_warnings: list[str] = []
+
 
 # ==================== 基础工具与 SMIL 积木 ====================
 
@@ -198,7 +200,35 @@ def fit(s: str, size: float, maxw: float, font: str = CN, floor: float = 0.62) -
     w = text_w(s, size, font)
     if w <= maxw or w == 0:
         return size
-    return max(size * floor, size * maxw / w)
+    fs = max(size * floor, size * maxw / w)
+    actual_w = text_w(s, fs, font)
+    if actual_w > maxw + 0.5:
+        forced_fs = max(8.0, size * maxw / w)
+        snippet = s if len(s) <= 22 else s[:20] + "…"
+        overflow_warnings.append(
+            f"单行文字触底强缩: 「{snippet}」（{actual_w:.0f}px > {maxw:.0f}px，已强缩至 {forced_fs:.1f}px）"
+        )
+        return forced_fs
+    return fs
+
+
+def _visual_units(s: str) -> float:
+    return sum(1.0 if ord(ch) > 0x2E7F else (0.34 if ch == " " else 0.58) for ch in s)
+
+
+def _clamp_lines(text: str, max_units: float, max_lines: int, label: str) -> list[str]:
+    text = str(text)
+    lines = wrap_cn(text, max_units)
+    if len(lines) <= max_lines:
+        return lines
+    kept = lines[:max_lines]
+    last = kept[-1]
+    while last and _visual_units(last) > max_units - 1.0:
+        last = last[:-1]
+    kept[-1] = last.rstrip("，。；、,.; ") + "…"
+    snippet = text if len(text) <= 22 else text[:20] + "…"
+    overflow_warnings.append(f"{label} 超出 {max_lines} 行已截断: 「{snippet}」")
+    return kept
 
 
 def txt(
@@ -644,13 +674,23 @@ def screen_2_origin(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
     for i, (step, (cx, cy)) in enumerate(zip(og["steps"][:6], coords)):
         nc = node_colors[i]
         cw, ch = 404, 140
+        desc_lines = _clamp_lines(step["desc"], 13.5, 2, f"屏2 origin.steps[{i}].desc")
+        if len(desc_lines) <= 1:
+            text_body = (
+                txt(cx - cw / 2 + 104, cy - 10, step["title"], 32, C["ink"], 900, "start", maxw=276)
+                + txt(cx - cw / 2 + 104, cy + 32, desc_lines[0] if desc_lines else "", 22, C["muted"], 600, "start", maxw=276)
+            )
+        else:
+            text_body = (
+                txt(cx - cw / 2 + 104, cy - 22, step["title"], 30, C["ink"], 900, "start", maxw=276)
+                + txt_block(cx - cw / 2 + 104, cy + 14, desc_lines[:2], 20, 28, C["muted"], 600, "start", maxw=274)
+            )
         card_node = (
             f'<rect x="{cx - cw / 2 + 5}" y="{cy - ch / 2 + 7}" width="{cw}" height="{ch}" rx="22" fill="#17191E" opacity="0.10"/>'
             f'<rect x="{cx - cw / 2}" y="{cy - ch / 2}" width="{cw}" height="{ch}" rx="22" fill="{C["white"]}" stroke="{nc}" stroke-width="3.5"/>'
             f'<circle cx="{cx - cw / 2 + 52}" cy="{cy}" r="32" fill="{nc}"/>'
             + txt(cx - cw / 2 + 52, cy + 10, step["step"], 26, C["white"], 900, font=MONO)
-            + txt(cx - cw / 2 + 104, cy - 10, step["title"], 32, C["ink"], 900, "start", maxw=276)
-            + txt(cx - cw / 2 + 104, cy + 32, step["desc"], 23, C["muted"], 600, "start", maxw=276)
+            + text_body
         )
         out.append(pop(card_node, cx, cy, t + 2.25 + i * 0.42, 0.5, 0.65, 1.08))
 
@@ -1063,13 +1103,24 @@ def screen_7_archive(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> 
         cx, cy = x + tw_tag / 2, y + th_tag / 2
         dx, dy = origin_x - cx, origin_y - cy
         at = t + 2.2 + i * 0.16
+        desc_text = str(tag["desc"])
+        if _visual_units(desc_text) > 14:
+            desc_lines = _clamp_lines(desc_text, 14, 2, f"屏7 archive.tags[{i}].desc")
+            tag_text_body = (
+                txt(x + 56, y + 66, tag["tag"], 32, tag["color"], 900, "start", maxw=tw_tag - 78)
+                + txt_block(x + 56, y + 108, desc_lines[:2], 22, 30, C["ink"], 600, "start", maxw=tw_tag - 78)
+            )
+        else:
+            tag_text_body = (
+                txt(x + 56, y + 78, tag["tag"], 32, tag["color"], 900, "start", maxw=tw_tag - 78)
+                + txt(x + 56, y + 128, desc_text, 24, C["ink"], 600, "start", maxw=tw_tag - 78)
+            )
         tag_svg = (
             f'<g transform="rotate({n(tag["rotation"])} {n(cx)} {n(cy)})">'
             f'<rect x="{n(x + 6)}" y="{n(y + 8)}" width="{tw_tag}" height="{th_tag}" rx="22" fill="#17191E" opacity="0.11"/>'
             f'<rect x="{n(x)}" y="{n(y)}" width="{tw_tag}" height="{th_tag}" rx="22" fill="{tag["bg"]}" stroke="{tag["color"]}" stroke-width="3"/>'
             f'<rect x="{n(x + 20)}" y="{n(y + 20)}" width="14" height="{th_tag - 40}" rx="7" fill="{tag["color"]}" opacity="0.72"/>'
-            + txt(x + 56, y + 78, tag["tag"], 32, tag["color"], 900, "start", maxw=tw_tag - 78)
-            + txt(x + 56, y + 128, tag["desc"], 24, C["ink"], 600, "start", maxw=tw_tag - 78)
+            + tag_text_body
             + '</g>'
         )
         out.append(
@@ -1202,6 +1253,7 @@ def scale_times(svg_text: str, k: float) -> str:
 
 
 def build_all(sb: dict, img_map: dict[str, str], speed: float = 1.0, theme_id: str | None = None) -> tuple[str, str, dict]:
+    overflow_warnings.clear()
     resolved_tid, theme_name = apply_svg_theme(theme_id or sb.get("meta", {}).get("theme"))
     builders = [
         screen_0_cover,
@@ -1284,6 +1336,7 @@ def build_all(sb: dict, img_map: dict[str, str], speed: float = 1.0, theme_id: s
         "speed": speed,
         "theme": resolved_tid,
         "theme_name": theme_name,
+        "overflow_warnings": list(overflow_warnings),
     }
     return long_svg, article_html, meta
 
@@ -1594,7 +1647,7 @@ def extract_all_text(obj: Any) -> Iterable[str]:
             yield from extract_all_text(v)
 
 
-def audit_wechat_svg(html: str) -> list[str]:
+def audit_wechat_svg(html: str, warnings: list[str] | None = None) -> list[str]:
     issues = []
     svg_blocks = re.findall(r"<svg[\s\S]*?</svg>", html, flags=re.IGNORECASE)
     svg_text = "\n".join(svg_blocks)
@@ -1625,6 +1678,13 @@ def audit_wechat_svg(html: str) -> list[str]:
             print(f"[FAIL] {i}")
     else:
         print("[PASS] 0 违规，完全符合微信公众号 SVG 白名单")
+    warn_list = overflow_warnings if warnings is None else warnings
+    if warn_list:
+        print(f"[WARN] 排版防溢出告警 {len(warn_list)} 处（建议精简 review.json 文案后重跑）：")
+        for w in warn_list:
+            print(f"  - {w}")
+    else:
+        print("[PASS] 0 越界/截断，所有文字均在卡片安全区内")
     return issues
 
 
@@ -1722,7 +1782,9 @@ def main() -> int:
     (out_dir / "storyboard_text.md").write_text("\n\n".join(sections_md) + "\n", encoding="utf-8")
 
     long_svg, article_html, meta = build_all(sb, img_map, speed=args.speed, theme_id=args.theme)
-    _, copy_article_html, _ = build_all(sb, pure_img_map, speed=args.speed, theme_id=args.theme)
+    local_warnings = list(meta.get("overflow_warnings", []))
+    _, copy_article_html, copy_meta = build_all(sb, pure_img_map, speed=args.speed, theme_id=args.theme)
+    copy_warnings = list(copy_meta.get("overflow_warnings", []))
     (out_dir / "long.svg").write_text(long_svg, encoding="utf-8")
     (out_dir / "article.html").write_text(article_html, encoding="utf-8")
     (out_dir / "article-copy.html").write_text(copy_article_html, encoding="utf-8")
@@ -1743,9 +1805,9 @@ def main() -> int:
     )
 
     print("[审计 1/2] 本地预览版 article.html")
-    issues_local = audit_wechat_svg(article_html)
+    issues_local = audit_wechat_svg(article_html, warnings=local_warnings)
     print("[审计 2/2] 一键复制纯矢量版 article-copy.html")
-    issues_copy = audit_wechat_svg(copy_article_html)
+    issues_copy = audit_wechat_svg(copy_article_html, warnings=copy_warnings)
     print(f"已生成: {out_dir}")
     print(f"配色主题: {meta['theme_name']} ({meta['theme']})")
     print(f"总屏数: {meta['num_screens']} | 总时长: {meta['total_duration']}s | 总尺寸: {meta['width']}x{meta['height']}")

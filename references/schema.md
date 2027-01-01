@@ -28,19 +28,42 @@
 
 ---
 
-## 各槽位防溢出字数安全线
+## 各槽位防溢出字数安全线（全 9 屏）
 
-| 字段 | 建议字数 | 超出后果 |
-|---|---|---|
-| `meta.title` | ≤ 32 字 | 公众号标题折行过长 |
-| `meta.digest` | **≤ 54 字** | 微信草稿 API 直接拒绝 |
-| `opening.stamps[i].title` | ≤ 6 字 | 圆形印章内折成三行 |
-| `opening.stamps[i].tag` | ≤ 8 字符 | 英文胶囊溢边 |
-| `origin.steps[i].title` | ≤ 8 字 | 路径节点卡标题缩小 |
-| `system.visas[i].title` | ≤ 9 字 | 签证卡字号自动缩小 |
-| `rhythm.pipeline[i].shortLabel` | ≤ 5 字 | 柱状图底部标签互相挤压 |
-| `rhythm.pipeline[i].label` | ≤ 10 字 | SVG 柱状图下方文字变小 |
-| `archive.tags[i].tag` | ≤ 14 字 | 标签折行不齐 |
+> 宽度单位说明：汉字/全角字符算 `1.0` 单位，空格算 `0.32`，其他半角英文/数字算 `0.58`。`validate_review.py` 按此单位校验：**超出推荐值报 `[WARN]`，超出校验阻断上限报 `[ERROR]`**（阻断生成流程，必须先精简文案）。
+
+| 所属屏 / 字段 | 推荐视觉宽度（`WARN` 线） | 校验阻断上限（`ERROR` 线） | 超出后果 / 兜底策略 |
+|---|---|---|---|
+| **meta** `meta.title` | ≤ 28 字 | —（> 36 字强提示 `WARN`） | 公众号标题折行过长 |
+| **meta** `meta.digest` | **≤ 54 字** | **54 字（硬上限）** | 微信草稿后台截断或拒绝 |
+| **屏 1** `opening.stamps[i].title` | ≤ 5.5 | ≤ 7 | 圆形印章内标题挤压 |
+| **屏 1** `opening.stamps[i].tag` | ≤ 6 | ≤ 8.5 | 英文胶囊溢边 |
+| **屏 2** `origin.introLines[i]` | ≤ 13 | ≤ 16 | 起点说明卡右缘逼近 |
+| **屏 2** `origin.badges[i]` | ≤ 7 | ≤ 9 | 胶囊按钮内文字缩小 |
+| **屏 2** `origin.steps[i].title` | ≤ 7 | ≤ 9.5 | 6 步路径卡片标题缩小 |
+| **屏 2** `origin.steps[i].desc` | **≤ 13**（单行最佳） | **≤ 22**（超过 13 自动折 2 行） | 超过 2 行自动截断加 `…` 并告警 |
+| **屏 3** `breakthrough.receiptItems[i][0]` | ≤ 9.5 | ≤ 12 | 小票左侧项目名挤压数值 |
+| **屏 3** `breakthrough.receiptItems[i][1]` | ≤ 6.5 | ≤ 8.5 | 小票右侧数值溢边 |
+| **屏 3** `breakthrough.wechatMetrics[i].label` | ≤ 9 | ≤ 12 | 指标卡标题字号缩小 |
+| **屏 3** `breakthrough.wechatMetrics[i].sub` | ≤ 15 | ≤ 19 | 指标卡副标题过挤 |
+| **屏 3** `breakthrough.nodes[i].title` | ≤ 7 | ≤ 9 | 4 步循环赛道卡标题缩小 |
+| **屏 3** `breakthrough.nodes[i].descLines[j]` | ≤ 8 | ≤ 10 | 赛道小卡说明挤压 |
+| **屏 4** `system.visas[i].title` | ≤ 8 | ≤ 10 | 签证卡标题字号缩小 |
+| **屏 4** `system.visas[i].subLines[j]` | ≤ 11 | ≤ 14 | 签证卡说明折行/压边 |
+| **屏 5** `rhythm.pipeline[i].label` | ≤ 6.5 | ≤ 8.5 | 柱状图底部标签互相逼近 |
+| **屏 5** `rhythm.pipeline[i].shortLabel` | ≤ 4 | ≤ 5.5 | 移动端/柱底短标签挤压 |
+| **屏 5** `rhythm.pipeline[i].sub` | ≤ 8 | ≤ 10.5 | 柱状图副标签变小 |
+| **屏 5** `rhythm.note` | ≤ 26 | ≤ 34 | 底部总结条文字缩得过小 |
+| **屏 6** `life.advisors[i].lines[j]` | ≤ 14 | ≤ 17 | 暗色卡片单行逼近右边框 |
+| **屏 6** `life.happyItems[i][j]` | ≤ 13 | ≤ 16 | 勾选列表文字挤压 |
+| **屏 7** `archive.stats[i].label` | ≤ 7 | ≤ 9 | 统计三联卡标题挤压 |
+| **屏 7** `archive.stats[i].sub` | ≤ 10 | ≤ 13 | 统计三联卡副标题过挤 |
+| **屏 7** `archive.tags[i].tag` | ≤ 11 | ≤ 14 | 标签卡标题折行不齐 |
+| **屏 7** `archive.tags[i].desc` | **≤ 13**（单行最佳） | **≤ 22**（超过 14 自动折 2 行） | 超过 2 行自动截断加 `…` 并告警 |
+| **屏 8** `summary.metrics[i].sub` | ≤ 16 | ≤ 20 | 汇总横幅副文案挤压胶囊 |
+| **屏 8** `summary.metrics[i].pill` | ≤ 7 | ≤ 9 | 右侧白色胶囊内文字缩小 |
+| **屏 8** `summary.closingLines[i]` | ≤ 19 | ≤ 23 | 封底寄语过宽触发缩小 |
+| **屏 8** `backCover.eggFortunes[i].lines[j]` | ≤ 18 | ≤ 22 | 彩蛋签卡片内文字逼近边框 |
 
 ---
 
