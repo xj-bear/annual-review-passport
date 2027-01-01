@@ -14,9 +14,11 @@
 | **极简黑白红 · 年度总结与双印章** | **微信公众号预览与一键复制排版台** |
 | ![极简黑白红总结页](docs/screenshots/web-spread-editorial.jpg) | ![公众号一键复制排版台](docs/screenshots/wechat-workbench.jpg) |
 
-**移动端 19 张可拖拽卡片叠堆视图：**
+**移动端可拖拽卡片视图（19 张卡片 · 4 套配色）：**
 
-<img src="docs/screenshots/web-mobile-deck.jpg" width="320" alt="移动端卡片叠堆视图" />
+| 经典墨绿 · 封面 | 暖杏纸感 · 故事开场 | 午夜靛蓝 · 核心突破 | 极简黑白红 · 来年彩蛋 |
+| :---: | :---: | :---: | :---: |
+| ![移动端封面](docs/screenshots/web-mobile-1-cover.jpg) | ![移动端开场](docs/screenshots/web-mobile-2-opening.jpg) | ![移动端突破](docs/screenshots/web-mobile-3-breakthrough.jpg) | ![移动端彩蛋](docs/screenshots/web-mobile-4-egg.jpg) |
 
 无需写代码、无需录音配音、无需配置任何发布密钥——通过 **4 轮轻松访谈** 或 **直接粘贴你的年度总结文章**，AI 就会帮你把内容整理进统一模板，同时输出**互动网页**和**公众号一键复制排版台**。
 
