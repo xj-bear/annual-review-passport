@@ -22,7 +22,9 @@ description: >-
 - **绝不编造事实**：所有数字、时间、项目、成果、情绪与引语必须来自用户的真实输入或明确确认。禁止擅自虚构或夸大。
 - **先确认事实清单，再渲染编排**：在写入正式产物前，必须先用 `validate_review.py --checklist` 生成事实核对清单并经用户点头。
 - **隐私与凭证安全**：不要替用户自动发布公众号或公开部署；任何 API Key / AppSecret 仅由用户在本地环境变量自行管理，禁止写入仓库文件。
-- **严守微信 SVG 卡片字数上限**：生成前必须遵守 [schema.md](./references/schema.md) 的全 9 屏字数安全线；`validate_review.py` 未做到 `0 ERROR`、`build_wechat_svg.py` 未做到 `0 违规 / 0 越界` 前，不得向用户交付最终成品。
+- **严守微信 SVG 卡片字数上限**：生成前必须遵守 [schema.md](./references/schema.md)（共享阈值见 `scripts/limits.py`）的全 9 屏字数安全线；`validate_review.py` 未做到 `0 ERROR`、`build_wechat_svg.py` 未做到 `0 违规 / 0 越界` 且 `build-report.json` 的 `status == "pass"` 前，不得向用户交付最终成品。
+
+> **从旧版升级提示**：新版校验器已将全 9 屏字数硬上限与数组元素必填键（如 `stamps[].tag`、`steps[].title`、`visas[].title`、`pipeline[].shortLabel` 等）升级为 `[ERROR]` 阻断项。旧版 `review.json` 升级后首次校验若报 `[ERROR]`，并非技能故障，只需按报错提示精简超长文案或补齐缺失字段即可。
 
 ## 标准工作流（6 步）
 
@@ -42,10 +44,10 @@ description: >-
 
 按 [schema.md](./references/schema.md) 的字段与字数安全线整理出一份完整的 `review.json`：
 - 可以从 [sample-review.json](./examples/sample-review.json) 复制结构再逐项替换成用户内容；
-- 关键防溢出约束（详细全 9 屏阈值见 [schema.md](./references/schema.md)）：
+- 关键防溢出约束（全部阈值统一维护在 `scripts/limits.py`，详细全 9 屏表格见 [schema.md](./references/schema.md)）：
   - 微信摘要 `meta.digest` **≤ 54 字**（硬上限）、标题 `meta.title` 推荐 ≤ 28 字；
-  - 高危易超长卡片槽位：`origin.steps[].desc` 推荐 **≤ 13 字**（硬上限 22，超过 13 字将自动折 2 行）、`archive.tags[].desc` 推荐 **≤ 13 字**（硬上限 22）、`life.advisors[].lines[]` 推荐 **≤ 14 字**（硬上限 17）；
-  - 12 枚印章标题推荐 ≤ 5.5 字、5 步柱状图 `shortLabel` 推荐 ≤ 4 字；
+  - 高危易超长卡片槽位：`origin.steps[].desc` 推荐 **≤ 13 字**（硬上限 25.5，超过 13 自动按词边界折 2 行）、`archive.tags[].desc` 推荐 **≤ 13.5 字**（硬上限 26.5）、`life.advisors[].lines[]` 推荐 **≤ 14 字**（硬上限 17）；
+  - 12 枚印章标题推荐 ≤ 5.2（网页端 72px 圆章 ≤ 5 汉字最佳）、5 步柱状图 `shortLabel` 推荐 ≤ 4；
 - 在用户的独立工作目录保存 `review.json`（推荐放在 `<target_dir>/review.json`）。
 
 ### Step 3：校验数据结构与事实清单
@@ -83,11 +85,12 @@ python3 <skill_dir>/scripts/build_wechat_svg.py <target_dir>/review.json --out <
 可选参数：
 - `--theme <id>`：覆盖 `review.json` 的 `meta.theme` 配色（运行 `--list-themes` 查看全部 4 套配色）。
 - `--speed 1.15`：整体放慢 15%（`0.85` 为加快 15%）。
-- `--port 8765`：指定本地预览服务端口（默认 `8765`；加 `--serve` 可避免双击 `file://` 导致的浏览器剪贴板限制）。
+- `--port 8765`：指定本地预览服务端口（默认 `8765`；若端口被占用会自动顺延到 `8766–8774` 并在终端提示；预览台侧边栏会显示输出目录路径便于多项目区分；加 `--serve` 可避免双击 `file://` 导致的浏览器剪贴板限制）。
 
 验证标准：
 - 命令返回码必须为 `0`；
 - 终端输出两个版本的审计结果（`article.html` 与纯矢量一键复制版 `article-copy.html`）均为 `[PASS] 0 违规，完全符合微信公众号 SVG 白名单` 且体积 `< 600 KB`；
+- 检查 `<target_dir>/wechat/build-report.json`，确认 `status == "pass"` 且 `warnings` 数组为空（若非空，必须按提示精简对应文案后重新生成）；
 - 引导用户在 `preview.html` 中拖时间轴/点「一键展开全部」确认无文字挤压；有本地图片时可切换「纯矢量一键排版版（推荐）」与「含本地图预览版」对比。
 
 ### Step 6：交付产物与 3 步一键排版指引

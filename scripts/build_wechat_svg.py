@@ -28,6 +28,18 @@ from html import escape
 from pathlib import Path
 from typing import Any, Iterable
 
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from limits import (
+    ARCHIVE_TAG_DESC_LINE_UNITS,
+    ARCHIVE_TAG_DESC_MAX_LINES,
+    ORIGIN_STEP_DESC_LINE_UNITS,
+    ORIGIN_STEP_DESC_MAX_LINES,
+    visual_units,
+)
+
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 BUILTIN_ASSETS = SKILL_ROOT / "templates" / "web-passport" / "public" / "assets"
 PALETTES_PATH = SKILL_ROOT / "themes" / "palettes.json"
@@ -196,24 +208,46 @@ def text_w(s: str, size: float, font: str = CN) -> float:
     return sum(char_w(c, size, font) for c in s)
 
 
-def fit(s: str, size: float, maxw: float, font: str = CN, floor: float = 0.62) -> float:
+NO_LINE_START = set("，。、；：！？）】》”’,.!?;:)]}")
+_WRAP_TOKEN_RE = re.compile(r"[A-Za-z0-9]+(?:[._%+-][A-Za-z0-9]+)*|\s+|.")
+
+
+def fit(
+    s: str,
+    size: float,
+    maxw: float,
+    font: str = CN,
+    floor: float = 0.62,
+    *,
+    warn: bool = True,
+) -> float:
     w = text_w(s, size, font)
     if w <= maxw or w == 0:
         return size
-    fs = max(size * floor, size * maxw / w)
+    target = size * maxw / w
+    if target >= size * floor:
+        return target
+    min_fs = max(12.0, min(size, size * 0.5))
+    min_fs = min(size, min_fs)
+    fs = max(min_fs, target)
     actual_w = text_w(s, fs, font)
-    if actual_w > maxw + 0.5:
-        forced_fs = max(8.0, size * maxw / w)
+    if warn and actual_w > maxw + 0.5:
         snippet = s if len(s) <= 22 else s[:20] + "…"
         overflow_warnings.append(
-            f"单行文字触底强缩: 「{snippet}」（{actual_w:.0f}px > {maxw:.0f}px，已强缩至 {forced_fs:.1f}px）"
+            f"单行文字超出可读下限: 「{snippet}」（宽 {actual_w:.0f}px > 容器 {maxw:.0f}px，字号保底 {fs:.1f}px）"
         )
-        return forced_fs
     return fs
 
 
-def _visual_units(s: str) -> float:
-    return sum(1.0 if ord(ch) > 0x2E7F else (0.34 if ch == " " else 0.58) for ch in s)
+def _truncate_to_width(s: str, fs: float, maxw: float, font: str = CN) -> str:
+    ell = "…"
+    ell_w = text_w(ell, fs, font)
+    if ell_w >= maxw:
+        return ell
+    cur = s.rstrip()
+    while cur and text_w(cur, fs, font) + ell_w > maxw:
+        cur = cur[:-1]
+    return cur.rstrip("，。；、,.; ") + ell
 
 
 def _clamp_lines(text: str, max_units: float, max_lines: int, label: str) -> list[str]:
@@ -222,9 +256,15 @@ def _clamp_lines(text: str, max_units: float, max_lines: int, label: str) -> lis
     if len(lines) <= max_lines:
         return lines
     kept = lines[:max_lines]
-    last = kept[-1]
-    while last and _visual_units(last) > max_units - 1.0:
-        last = last[:-1]
+    orig_last = kept[-1]
+    tokens = _WRAP_TOKEN_RE.findall(orig_last)
+    while tokens and visual_units("".join(tokens).rstrip()) > max_units - 1.0:
+        tokens.pop()
+    last = "".join(tokens).rstrip()
+    if not last and orig_last:
+        last = orig_last
+        while last and visual_units(last) > max_units - 1.0:
+            last = last[:-1]
     kept[-1] = last.rstrip("，。；、,.; ") + "…"
     snippet = text if len(text) <= 22 else text[:20] + "…"
     overflow_warnings.append(f"{label} 超出 {max_lines} 行已截断: 「{snippet}」")
@@ -245,31 +285,90 @@ def txt(
     opacity: float | None = None,
 ) -> str:
     s = str(s)
-    fs = fit(s, size, maxw, font)
+    fs = fit(s, size, maxw, font, warn=False)
+    actual_w = text_w(s, fs, font)
+    display_s = s
+    if actual_w > maxw + 0.5:
+        display_s = _truncate_to_width(s, fs, maxw, font)
+        snippet = s if len(s) <= 22 else s[:20] + "…"
+        overflow_warnings.append(
+            f"单行文字超出可读下限已截断: 「{snippet}」（宽 {actual_w:.0f}px > 容器 {maxw:.0f}px，保底字号 {fs:.1f}px）"
+        )
     sp = f' letter-spacing="{n(spacing)}"' if spacing is not None else ""
     opa = f' opacity="{n(opacity)}"' if opacity is not None else ""
     return (
         f'<text x="{n(x)}" y="{n(y)}" font-size="{n(fs)}" fill="{color}" '
         f'font-weight="{weight}" text-anchor="{anchor}" font-family="{font}"{sp}{opa}>'
-        f'{escape(s)}</text>'
+        f'{escape(display_s)}</text>'
     )
 
 
 def wrap_cn(s: str, max_units: float) -> list[str]:
+    """按词边界与避头尾规则折行：保留英文/数字词元完整、杜绝行首空格。"""
+    s = str(s)
+    if not s:
+        return []
     lines: list[str] = []
     cur = ""
     w = 0.0
-    for ch in s:
-        cw = 1.0 if ord(ch) > 0x2E7F else (0.34 if ch == " " else 0.58)
-        if w + cw > max_units and cur:
-            lines.append(cur)
-            cur = ch
-            w = cw
+    for tok in _WRAP_TOKEN_RE.findall(s):
+        if tok.isspace():
+            if not cur:
+                continue
+            tw = visual_units(tok)
+            if w + tw <= max_units:
+                cur += tok
+                w += tw
+            else:
+                lines.append(cur.rstrip())
+                cur = ""
+                w = 0.0
+            continue
+
+        tw = visual_units(tok)
+        if len(tok) == 1 and tok in NO_LINE_START and cur:
+            if w + tw <= max_units + 1.05:
+                cur += tok
+                w += tw
+            else:
+                lines.append(cur.rstrip())
+                cur = tok
+                w = tw
+            continue
+
+        if len(tok) > 1 and tok.isascii():
+            if w + tw <= max_units:
+                cur += tok
+                w += tw
+            else:
+                if cur:
+                    lines.append(cur.rstrip())
+                    cur = ""
+                    w = 0.0
+                if tw <= max_units:
+                    cur = tok
+                    w = tw
+                else:
+                    for ch in tok:
+                        cw = visual_units(ch)
+                        if w + cw > max_units and cur:
+                            lines.append(cur.rstrip())
+                            cur = ch
+                            w = cw
+                        else:
+                            cur += ch
+                            w += cw
+            continue
+
+        if w + tw > max_units and cur:
+            lines.append(cur.rstrip())
+            cur = tok
+            w = tw
         else:
-            cur += ch
-            w += cw
-    if cur:
-        lines.append(cur)
+            cur += tok
+            w += tw
+    if cur.rstrip():
+        lines.append(cur.rstrip())
     return lines
 
 
@@ -674,7 +773,12 @@ def screen_2_origin(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
     for i, (step, (cx, cy)) in enumerate(zip(og["steps"][:6], coords)):
         nc = node_colors[i]
         cw, ch = 404, 140
-        desc_lines = _clamp_lines(step["desc"], 13.5, 2, f"屏2 origin.steps[{i}].desc")
+        desc_lines = _clamp_lines(
+            step["desc"],
+            ORIGIN_STEP_DESC_LINE_UNITS,
+            ORIGIN_STEP_DESC_MAX_LINES,
+            f"屏2 origin.steps[{i}].desc",
+        )
         if len(desc_lines) <= 1:
             text_body = (
                 txt(cx - cw / 2 + 104, cy - 10, step["title"], 32, C["ink"], 900, "start", maxw=276)
@@ -1104,8 +1208,13 @@ def screen_7_archive(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> 
         dx, dy = origin_x - cx, origin_y - cy
         at = t + 2.2 + i * 0.16
         desc_text = str(tag["desc"])
-        if _visual_units(desc_text) > 14:
-            desc_lines = _clamp_lines(desc_text, 14, 2, f"屏7 archive.tags[{i}].desc")
+        if visual_units(desc_text) > ARCHIVE_TAG_DESC_LINE_UNITS:
+            desc_lines = _clamp_lines(
+                desc_text,
+                ARCHIVE_TAG_DESC_LINE_UNITS,
+                ARCHIVE_TAG_DESC_MAX_LINES,
+                f"屏7 archive.tags[{i}].desc",
+            )
             tag_text_body = (
                 txt(x + 56, y + 66, tag["tag"], 32, tag["color"], 900, "start", maxw=tw_tag - 78)
                 + txt_block(x + 56, y + 108, desc_lines[:2], 22, 30, C["ink"], 600, "start", maxw=tw_tag - 78)
@@ -1350,6 +1459,7 @@ def render_preview_html(
     has_local_images: bool,
     total_dur: float,
     theme_name: str = "",
+    out_dir_label: str = "",
 ) -> str:
     safe_copy = copy_article_html.replace("</template", "<\\/template")
     safe_local = local_article_html.replace("</template", "<\\/template")
@@ -1430,6 +1540,7 @@ def render_preview_html(
     }}
     .tip {{ margin-top: 12px; font-size: 12px; line-height: 1.6; color: #4d5550; background: #faf5e6; border: 1px solid #eadcb4; border-radius: 8px; padding: 10px 12px; }}
     .btn-block {{ width: 100%; margin-top: 10px; }}
+    .path-note {{ font-size: 11px; line-height: 1.5; color: #67706b; word-break: break-all; font-family: Menlo, monospace; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #d5dcd7; }}
     .toast {{
       position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
       background: #17191e; color: #fff; padding: 10px 18px; border-radius: 99px;
@@ -1487,6 +1598,7 @@ def render_preview_html(
         <div class="field-label"><span>摘要（微信上限 54 字）</span><span>{digest_len} / 54 字</span></div>
         <div class="field-box" id="digestText">{escape(digest)}</div>
         <button class="ghost btn-block" onclick="copyPlain('digestText', '已复制文章摘要')">复制摘要</button>
+        {f'<div class="path-note">输出目录：{escape(out_dir_label)}</div>' if out_dir_label else ''}
       </div>
     </aside>
   </div>
@@ -1800,6 +1912,7 @@ def main() -> int:
             has_local_images=has_local_images,
             total_dur=meta["total_duration"],
             theme_name=meta["theme_name"],
+            out_dir_label=str(out_dir),
         ),
         encoding="utf-8",
     )
@@ -1808,11 +1921,42 @@ def main() -> int:
     issues_local = audit_wechat_svg(article_html, warnings=local_warnings)
     print("[审计 2/2] 一键复制纯矢量版 article-copy.html")
     issues_copy = audit_wechat_svg(copy_article_html, warnings=copy_warnings)
+
+    all_warnings = list(dict.fromkeys(local_warnings + copy_warnings))
+    if issues_local or issues_copy:
+        report_status = "fail"
+    elif all_warnings:
+        report_status = "warn"
+    else:
+        report_status = "pass"
+    report = {
+        "status": report_status,
+        "out_dir": str(out_dir),
+        "theme": meta["theme"],
+        "theme_name": meta["theme_name"],
+        "num_screens": meta["num_screens"],
+        "total_duration": meta["total_duration"],
+        "local": {
+            "size_kb": round(len(article_html.encode("utf-8")) / 1024, 1),
+            "violations": issues_local,
+            "warnings": local_warnings,
+        },
+        "pure": {
+            "size_kb": round(len(copy_article_html.encode("utf-8")) / 1024, 1),
+            "violations": issues_copy,
+            "warnings": copy_warnings,
+        },
+        "warnings": all_warnings,
+    }
+    report_path = out_dir / "build-report.json"
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
     print(f"已生成: {out_dir}")
     print(f"配色主题: {meta['theme_name']} ({meta['theme']})")
     print(f"总屏数: {meta['num_screens']} | 总时长: {meta['total_duration']}s | 总尺寸: {meta['width']}x{meta['height']}")
     for s in meta["screens"]:
         print(f"  屏 {s['screen']}: start={s['start']:>5.2f}s  settle={s['settle']:>5.2f}s  end={s['end']:>5.2f}s")
+    print(f"构建报告: {report_path} (status={report_status})")
     print(f"预览与一键排版台: {preview_path}")
 
     if issues_local or issues_copy:
@@ -1820,9 +1964,26 @@ def main() -> int:
 
     if args.serve:
         handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(out_dir))
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)
-        url = f"http://127.0.0.1:{args.port}/preview.html"
-        print(f"\n[SERVE] 本地预览已启动: {url} （按 Ctrl+C 停止）")
+        server = None
+        bound_port = args.port
+        for offset in range(10):
+            candidate = args.port + offset
+            try:
+                server = http.server.ThreadingHTTPServer(("127.0.0.1", candidate), handler)
+                bound_port = candidate
+                break
+            except OSError:
+                continue
+        if server is None:
+            print(
+                f"[ERROR] 端口 {args.port}–{args.port + 9} 均已被占用，请用 --port 指定其他空闲端口后重试。",
+                file=sys.stderr,
+            )
+            return 1
+        if bound_port != args.port:
+            print(f"[SERVE] 端口 {args.port} 已被占用，已自动切换到 {bound_port}")
+        url = f"http://127.0.0.1:{bound_port}/preview.html"
+        print(f"\n[SERVE] 本地预览已启动: {url} （输出目录: {out_dir}，按 Ctrl+C 停止）", flush=True)
         if args.open:
             webbrowser.open(url)
         try:

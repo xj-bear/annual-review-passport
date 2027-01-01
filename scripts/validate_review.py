@@ -10,6 +10,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from limits import FIELD_LIMITS, visual_units
+
 
 def get_path(data: dict[str, Any], dotted: str) -> Any:
     cur: Any = data
@@ -20,17 +26,41 @@ def get_path(data: dict[str, Any], dotted: str) -> Any:
     return cur
 
 
-def visual_units(s: str) -> float:
-    """估算字符串在 SVG 卡片里的视觉宽度单位（汉字/全角=1.0，空格=0.32，其他半角=0.58）。"""
-    total = 0.0
-    for ch in s:
-        if ord(ch) > 0x2E7F:
-            total += 1.0
-        elif ch == " ":
-            total += 0.32
-        else:
-            total += 0.58
-    return total
+def check_item_fields(
+    issues: list[tuple[str, str]],
+    arr: Any,
+    base_name: str,
+    required_str_keys: tuple[str, ...] = (),
+    required_num_keys: tuple[str, ...] = (),
+    any_of_keys: tuple[tuple[str, ...], ...] = (),
+) -> None:
+    if not isinstance(arr, list):
+        return
+    for i, item in enumerate(arr):
+        if not isinstance(item, dict):
+            issues.append(("ERROR", f"{base_name}[{i}] 应为对象类型"))
+            continue
+        for k in required_str_keys:
+            val = item.get(k)
+            if not isinstance(val, str) or not val.strip():
+                issues.append(("ERROR", f"{base_name}[{i}].{k} 缺失或为空（渲染必填项）"))
+        for k in required_num_keys:
+            val = item.get(k)
+            if isinstance(val, bool) or not isinstance(val, (int, float)):
+                issues.append(("ERROR", f"{base_name}[{i}].{k} 缺失或不是有效数字（渲染必填项）"))
+        for group in any_of_keys:
+            ok = False
+            for k in group:
+                val = item.get(k)
+                if isinstance(val, str) and val.strip():
+                    ok = True
+                    break
+                if isinstance(val, list) and any(isinstance(x, str) and x.strip() for x in val):
+                    ok = True
+                    break
+            if not ok:
+                joined = " / ".join(group)
+                issues.append(("ERROR", f"{base_name}[{i}] 缺少以下任一非空字段: {joined}"))
 
 
 def check_len(
@@ -49,21 +79,29 @@ def check_len(
 def check_units(
     issues: list[tuple[str, str]],
     value: Any,
-    warn_limit: float,
-    error_limit: float,
+    limit_key: str,
     label: str,
 ) -> None:
     if not isinstance(value, str):
         return
+    warn_limit, error_limit = FIELD_LIMITS[limit_key]
     u = visual_units(value)
     snippet = value if len(value) <= 24 else value[:22] + "…"
     if u > error_limit:
         issues.append(
-            ("ERROR", f"{label} 视觉宽度 {u:.1f}，超过硬上限 {error_limit:g}（推荐 ≤ {warn_limit:g}，当前: {snippet}）")
+            (
+                "ERROR",
+                f"{label} 视觉宽度 {u:.1f}，超过硬上限 {error_limit:g}"
+                f"（请精简到推荐宽度 ≤ {warn_limit:g} 以内，详见 references/schema.md；当前: {snippet}）",
+            )
         )
     elif u > warn_limit:
         issues.append(
-            ("WARN", f"{label} 视觉宽度 {u:.1f}，超过推荐值 {warn_limit:g}（硬上限 {error_limit:g}，当前: {snippet}）")
+            (
+                "WARN",
+                f"{label} 视觉宽度 {u:.1f}，超过推荐值 {warn_limit:g}"
+                f"（硬上限 {error_limit:g}，当前: {snippet}）",
+            )
         )
 
 
@@ -149,66 +187,104 @@ def validate(data: dict[str, Any], assets_dir: Path | None = None) -> list[tuple
     if isinstance(fortunes, list) and len(fortunes) < 1:
         issues.append(("ERROR", "backCover.eggFortunes 至少需要 1 条彩蛋签"))
 
-    # 全 9 屏防溢出视觉宽度安全线（WARN 推荐线 / ERROR 硬阻断线）
+    # 数组元素必填字段结构校验
+    check_item_fields(issues, get_path(data, "opening.stamps"), "opening.stamps", ("id", "code", "title", "tag", "detail", "color"), ("rotation",))
+    check_item_fields(issues, get_path(data, "origin.steps"), "origin.steps", ("step", "title", "desc"))
+    check_item_fields(issues, get_path(data, "origin.pivotNotes"), "origin.pivotNotes", ("phase", "note"))
+    check_item_fields(issues, get_path(data, "breakthrough.nodes"), "breakthrough.nodes", ("meter", "title", "detail"))
+    check_item_fields(issues, get_path(data, "breakthrough.wechatMetrics"), "breakthrough.wechatMetrics", ("value", "label", "sub", "bg", "fg", "accent"))
+    check_item_fields(issues, get_path(data, "system.visas"), "system.visas", ("id", "stampTop", "title", "bg", "accent", "detail"), any_of_keys=(("subLines", "subtitle"),))
+    check_item_fields(issues, get_path(data, "rhythm.pipeline"), "rhythm.pipeline", ("id", "step", "label", "shortLabel", "sub", "role", "detail"), ("heightPct",))
+    check_item_fields(issues, get_path(data, "life.advisors"), "life.advisors", ("id", "name", "tag", "color"), any_of_keys=(("lines",),))
+    check_item_fields(issues, get_path(data, "life.happyGroups"), "life.happyGroups", ("code", "title", "body"))
+    check_item_fields(issues, get_path(data, "summary.metrics"), "summary.metrics", ("value", "sub", "pill", "bg"))
+    if get_path(data, "archive.enabled") is not False:
+        check_item_fields(issues, get_path(data, "archive.stats"), "archive.stats", ("value", "label", "sub", "color"))
+        check_item_fields(issues, get_path(data, "archive.tags"), "archive.tags", ("id", "tag", "desc", "color", "bg"), ("rotation",))
+    check_item_fields(issues, get_path(data, "backCover.eggFortunes"), "backCover.eggFortunes", ("tag",), any_of_keys=(("lines", "text"),))
+
+    for i, item in enumerate(get_path(data, "breakthrough.receiptItems") or []):
+        if (
+            not isinstance(item, list)
+            or len(item) < 2
+            or not isinstance(item[0], str)
+            or not item[0].strip()
+            or not isinstance(item[1], str)
+            or not item[1].strip()
+        ):
+            issues.append(("ERROR", f"breakthrough.receiptItems[{i}] 应为包含至少 2 个非空字符串的列表"))
+
+    # 全 9 屏防溢出视觉宽度安全线（阈值统一来自 scripts/limits.py）
     for i, s in enumerate(get_path(data, "opening.stamps") or []):
-        check_units(issues, s.get("title"), 5.5, 7, f"opening.stamps[{i}].title")
-        check_units(issues, s.get("tag"), 6, 8.5, f"opening.stamps[{i}].tag")
+        if isinstance(s, dict):
+            check_units(issues, s.get("title"), "opening.stamps.title", f"opening.stamps[{i}].title")
+            check_units(issues, s.get("tag"), "opening.stamps.tag", f"opening.stamps[{i}].tag")
 
     for i, st in enumerate(get_path(data, "origin.steps") or []):
-        check_units(issues, st.get("title"), 7, 9.5, f"origin.steps[{i}].title")
-        check_units(issues, st.get("desc"), 13, 22, f"origin.steps[{i}].desc")
+        if isinstance(st, dict):
+            check_units(issues, st.get("title"), "origin.steps.title", f"origin.steps[{i}].title")
+            check_units(issues, st.get("desc"), "origin.steps.desc", f"origin.steps[{i}].desc")
     for i, ln in enumerate(get_path(data, "origin.introLines") or []):
-        check_units(issues, ln, 13, 16, f"origin.introLines[{i}]")
+        check_units(issues, ln, "origin.introLines", f"origin.introLines[{i}]")
     for i, b in enumerate(get_path(data, "origin.badges") or []):
-        check_units(issues, b, 7, 9, f"origin.badges[{i}]")
+        check_units(issues, b, "origin.badges", f"origin.badges[{i}]")
 
     for i, item in enumerate(get_path(data, "breakthrough.receiptItems") or []):
         if isinstance(item, list) and len(item) >= 2:
-            check_units(issues, item[0], 9.5, 12, f"breakthrough.receiptItems[{i}][0]")
-            check_units(issues, item[1], 6.5, 8.5, f"breakthrough.receiptItems[{i}][1]")
+            check_units(issues, item[0], "breakthrough.receiptItems.key", f"breakthrough.receiptItems[{i}][0]")
+            check_units(issues, item[1], "breakthrough.receiptItems.val", f"breakthrough.receiptItems[{i}][1]")
     for i, m in enumerate(get_path(data, "breakthrough.wechatMetrics") or []):
-        check_units(issues, m.get("label"), 9, 12, f"breakthrough.wechatMetrics[{i}].label")
-        check_units(issues, m.get("sub"), 15, 19, f"breakthrough.wechatMetrics[{i}].sub")
+        if isinstance(m, dict):
+            check_units(issues, m.get("label"), "breakthrough.wechatMetrics.label", f"breakthrough.wechatMetrics[{i}].label")
+            check_units(issues, m.get("sub"), "breakthrough.wechatMetrics.sub", f"breakthrough.wechatMetrics[{i}].sub")
     for i, node in enumerate(get_path(data, "breakthrough.nodes") or []):
-        check_units(issues, node.get("title"), 7, 9, f"breakthrough.nodes[{i}].title")
-        for j, dl in enumerate(node.get("descLines") or []):
-            check_units(issues, dl, 8, 10, f"breakthrough.nodes[{i}].descLines[{j}]")
+        if isinstance(node, dict):
+            check_units(issues, node.get("title"), "breakthrough.nodes.title", f"breakthrough.nodes[{i}].title")
+            for j, dl in enumerate(node.get("descLines") or []):
+                check_units(issues, dl, "breakthrough.nodes.descLines", f"breakthrough.nodes[{i}].descLines[{j}]")
 
     for i, v in enumerate(get_path(data, "system.visas") or []):
-        check_units(issues, v.get("title"), 8, 10, f"system.visas[{i}].title")
-        for j, sl in enumerate(v.get("subLines") or []):
-            check_units(issues, sl, 11, 14, f"system.visas[{i}].subLines[{j}]")
+        if isinstance(v, dict):
+            check_units(issues, v.get("title"), "system.visas.title", f"system.visas[{i}].title")
+            for j, sl in enumerate(v.get("subLines") or []):
+                check_units(issues, sl, "system.visas.subLines", f"system.visas[{i}].subLines[{j}]")
 
     for i, b in enumerate(get_path(data, "rhythm.pipeline") or []):
-        check_units(issues, b.get("label"), 6.5, 8.5, f"rhythm.pipeline[{i}].label")
-        check_units(issues, b.get("shortLabel"), 4, 5.5, f"rhythm.pipeline[{i}].shortLabel")
-        check_units(issues, b.get("sub"), 8, 10.5, f"rhythm.pipeline[{i}].sub")
-    check_units(issues, get_path(data, "rhythm.note"), 26, 34, "rhythm.note")
+        if isinstance(b, dict):
+            check_units(issues, b.get("label"), "rhythm.pipeline.label", f"rhythm.pipeline[{i}].label")
+            check_units(issues, b.get("shortLabel"), "rhythm.pipeline.shortLabel", f"rhythm.pipeline[{i}].shortLabel")
+            check_units(issues, b.get("sub"), "rhythm.pipeline.sub", f"rhythm.pipeline[{i}].sub")
+    check_units(issues, get_path(data, "rhythm.note"), "rhythm.note", "rhythm.note")
 
     for i, adv in enumerate(get_path(data, "life.advisors") or []):
-        for j, ln in enumerate(adv.get("lines") or []):
-            check_units(issues, ln, 14, 17, f"life.advisors[{i}].lines[{j}]")
+        if isinstance(adv, dict):
+            for j, ln in enumerate(adv.get("lines") or []):
+                check_units(issues, ln, "life.advisors.lines", f"life.advisors[{i}].lines[{j}]")
     for i, item in enumerate(get_path(data, "life.happyItems") or []):
         if isinstance(item, list):
             for j, ln in enumerate(item):
-                check_units(issues, ln, 13, 16, f"life.happyItems[{i}][{j}]")
+                check_units(issues, ln, "life.happyItems", f"life.happyItems[{i}][{j}]")
 
     for i, st in enumerate(get_path(data, "archive.stats") or []):
-        check_units(issues, st.get("label"), 7, 9, f"archive.stats[{i}].label")
-        check_units(issues, st.get("sub"), 10, 13, f"archive.stats[{i}].sub")
+        if isinstance(st, dict):
+            check_units(issues, st.get("label"), "archive.stats.label", f"archive.stats[{i}].label")
+            check_units(issues, st.get("sub"), "archive.stats.sub", f"archive.stats[{i}].sub")
     for i, tg in enumerate(get_path(data, "archive.tags") or []):
-        check_units(issues, tg.get("tag"), 11, 14, f"archive.tags[{i}].tag")
-        check_units(issues, tg.get("desc"), 13, 22, f"archive.tags[{i}].desc")
+        if isinstance(tg, dict):
+            check_units(issues, tg.get("tag"), "archive.tags.tag", f"archive.tags[{i}].tag")
+            check_units(issues, tg.get("desc"), "archive.tags.desc", f"archive.tags[{i}].desc")
 
     for i, m in enumerate(get_path(data, "summary.metrics") or []):
-        check_units(issues, m.get("sub"), 16, 20, f"summary.metrics[{i}].sub")
-        check_units(issues, m.get("pill"), 7, 9, f"summary.metrics[{i}].pill")
+        if isinstance(m, dict):
+            check_units(issues, m.get("sub"), "summary.metrics.sub", f"summary.metrics[{i}].sub")
+            check_units(issues, m.get("pill"), "summary.metrics.pill", f"summary.metrics[{i}].pill")
     for i, ln in enumerate(get_path(data, "summary.closingLines") or []):
-        check_units(issues, ln, 19, 23, f"summary.closingLines[{i}]")
+        check_units(issues, ln, "summary.closingLines", f"summary.closingLines[{i}]")
 
     for i, ft in enumerate(get_path(data, "backCover.eggFortunes") or []):
-        for j, ln in enumerate(ft.get("lines") or []):
-            check_units(issues, ln, 18, 22, f"backCover.eggFortunes[{i}].lines[{j}]")
+        if isinstance(ft, dict):
+            for j, ln in enumerate(ft.get("lines") or []):
+                check_units(issues, ln, "backCover.eggFortunes.lines", f"backCover.eggFortunes[{i}].lines[{j}]")
 
     # 资源路径检查（可选，留空走矢量占位）
     assets = get_path(data, "assets") or {}
