@@ -4,6 +4,20 @@
 
 把你的年度复盘，一键做成**「互动手帐护照网页 + 微信公众号渐进式动态 SVG 长图」**。
 
+## 效果截图
+
+![经典墨绿手帐 · 互动护照封面](docs/screenshots/web-cover-forest.jpg)
+
+| 暖杏纸感 · 跨页手帐与 12 枚年度印章 | 午夜靛蓝 · 可展开 3D 实践清单折页 |
+| :---: | :---: |
+| ![暖杏纸感跨页](docs/screenshots/web-spread-warm.jpg) | ![午夜靛蓝 3D 折页](docs/screenshots/web-spread-midnight.jpg) |
+| **极简黑白红 · 年度总结与双印章** | **微信公众号预览与一键复制排版台** |
+| ![极简黑白红总结页](docs/screenshots/web-spread-editorial.jpg) | ![公众号一键复制排版台](docs/screenshots/wechat-workbench.jpg) |
+
+**移动端 19 张可拖拽卡片叠堆视图：**
+
+<img src="docs/screenshots/web-mobile-deck.jpg" width="320" alt="移动端卡片叠堆视图" />
+
 无需写代码、无需录音配音、无需配置任何发布密钥——通过 **4 轮轻松访谈** 或 **直接粘贴你的年度总结文章**，AI 就会帮你把内容整理进统一模板，同时输出**互动网页**和**公众号一键复制排版台**。
 
 ## 作品包含什么？
