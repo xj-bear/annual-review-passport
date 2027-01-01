@@ -35,8 +35,14 @@ if _SCRIPTS_DIR not in sys.path:
 from limits import (
     ARCHIVE_TAG_DESC_LINE_UNITS,
     ARCHIVE_TAG_DESC_MAX_LINES,
+    OPENING_HELLO_LINE_UNITS,
+    OPENING_HELLO_MAX_LINES,
+    OPENING_SUMMARY_NOTE_LINE_UNITS,
+    OPENING_SUMMARY_NOTE_MAX_LINES,
     ORIGIN_STEP_DESC_LINE_UNITS,
     ORIGIN_STEP_DESC_MAX_LINES,
+    SYSTEM_MANTRA_NOTE_LINE_UNITS,
+    SYSTEM_MANTRA_NOTE_MAX_LINES,
     visual_units,
 )
 
@@ -280,11 +286,14 @@ def txt(
     weight: int = 400,
     anchor: str = "middle",
     font: str = CN,
-    maxw: float = 960,
+    maxw: float | None = None,
     spacing: float | None = None,
     opacity: float | None = None,
 ) -> str:
+    if maxw is None:
+        raise ValueError("必须显式指定 maxw，禁止依赖隐式默认值")
     s = str(s)
+    orig_w = text_w(s, size, font)
     fs = fit(s, size, maxw, font, warn=False)
     actual_w = text_w(s, fs, font)
     display_s = s
@@ -293,6 +302,11 @@ def txt(
         snippet = s if len(s) <= 22 else s[:20] + "…"
         overflow_warnings.append(
             f"单行文字超出可读下限已截断: 「{snippet}」（宽 {actual_w:.0f}px > 容器 {maxw:.0f}px，保底字号 {fs:.1f}px）"
+        )
+    elif orig_w > maxw and fs < size * 0.62 - 0.01:
+        snippet = s if len(s) <= 22 else s[:20] + "…"
+        overflow_warnings.append(
+            f"单行文字强缩过小（<62%）: 「{snippet}」（原字号 {size:g}px 已压至 {fs:.1f}px）"
         )
     sp = f' letter-spacing="{n(spacing)}"' if spacing is not None else ""
     opa = f' opacity="{n(opacity)}"' if opacity is not None else ""
@@ -382,10 +396,12 @@ def txt_block(
     weight: int = 400,
     anchor: str = "middle",
     font: str = CN,
-    maxw: float = 880,
+    maxw: float | None = None,
 ) -> str:
+    if maxw is None:
+        raise ValueError("必须显式指定 maxw，禁止依赖隐式默认值")
     return "".join(
-        txt(x, y + i * line_h, ln, size, color, weight, anchor, font, maxw)
+        txt(x, y + i * line_h, ln, size, color, weight, anchor, font, maxw=maxw)
         for i, ln in enumerate(lines)
     )
 
@@ -400,13 +416,30 @@ def typed(
     step: float = 0.09,
     weight: int = 900,
     font: str = CN,
-    maxw: float = 860,
+    maxw: float | None = None,
 ) -> str:
-    fs = fit(s, size, maxw, font)
-    total = text_w(s, fs, font)
+    if maxw is None:
+        raise ValueError("必须显式指定 maxw，禁止依赖隐式默认值")
+    s = str(s)
+    orig_w = text_w(s, size, font)
+    fs = fit(s, size, maxw, font, warn=False)
+    actual_w = text_w(s, fs, font)
+    display_s = s
+    if actual_w > maxw + 0.5:
+        display_s = _truncate_to_width(s, fs, maxw, font)
+        snippet = s if len(s) <= 22 else s[:20] + "…"
+        overflow_warnings.append(
+            f"打字机标题超出可读下限已截断: 「{snippet}」（宽 {actual_w:.0f}px > 容器 {maxw:.0f}px，保底字号 {fs:.1f}px）"
+        )
+    elif orig_w > maxw and fs < size * 0.62 - 0.01:
+        snippet = s if len(s) <= 22 else s[:20] + "…"
+        overflow_warnings.append(
+            f"打字机标题强缩过小（<62%）: 「{snippet}」（原字号 {size:g}px 已压至 {fs:.1f}px）"
+        )
+    total = text_w(display_s, fs, font)
     cur_x = x - total / 2
     out = []
-    for i, ch in enumerate(s):
+    for i, ch in enumerate(display_s):
         cw = char_w(ch, fs, font)
         out.append(
             f'<text x="{n(cur_x + cw / 2)}" y="{n(y)}" font-size="{n(fs)}" fill="{color}" '
@@ -444,10 +477,10 @@ def cutting_mat_bg(num_screens: int, total_h: int, owner_en: str, year: str) -> 
 
     for s_idx in range(num_screens):
         y0 = s_idx * SCREEN
-        out.append(txt(56, y0 + 180, f"S{s_idx:02d}", 18, C["mat_line"], 700, "start", MONO, opacity=0.42))
-        out.append(txt(W - 56, y0 + SCREEN - 60, f"{(s_idx + 1):02d}/{num_screens:02d}", 18, C["mat_line"], 700, "end", MONO, opacity=0.38))
+        out.append(txt(56, y0 + 180, f"S{s_idx:02d}", 18, C["mat_line"], 700, "start", MONO, maxw=90, opacity=0.42))
+        out.append(txt(W - 56, y0 + SCREEN - 60, f"{(s_idx + 1):02d}/{num_screens:02d}", 18, C["mat_line"], 700, "end", MONO, maxw=110, opacity=0.38))
 
-    out.append(txt(540, total_h - 58, f"{owner_en} STUDIO · {year} ANNUAL REVIEW MAT", 20, C["mat_line"], 700, font=MONO, opacity=0.5, spacing=2))
+    out.append(txt(540, total_h - 58, f"{owner_en} STUDIO · {year} ANNUAL REVIEW MAT", 20, C["mat_line"], 700, font=MONO, maxw=960, opacity=0.5, spacing=2))
     return "".join(out)
 
 
@@ -544,7 +577,7 @@ def polaroid(
 
 
 def chapter_pill(x: float, y: float, label: str, bg: str = "#27346E", fg: str = "#FAF8F3") -> str:
-    w = max(210, text_w(label, 22, MONO) + 52)
+    w = min(680, max(210, text_w(label, 22, MONO) + 52))
     return (
         f'<rect x="{n(x)}" y="{n(y)}" width="{n(w)}" height="46" rx="23" fill="{bg}"/>'
         + txt(x + w / 2, y + 31, label, 22, fg, 700, font=MONO, maxw=w - 28)
@@ -558,7 +591,7 @@ def scalloped_visa(x: float, y: float, w: float, h: float, bg: str, accent: str,
         f'<rect x="{n(x + 12)}" y="{n(y + 12)}" width="{n(w - 24)}" height="{n(h - 24)}" rx="10" fill="none" stroke="{accent}" stroke-width="1.5" opacity="0.45"/>',
         txt(x + 28, y + 54, top, 19, accent, 800, "start", MONO, maxw=w - 130),
         f'<rect x="{n(x + w - 98)}" y="{n(y + 28)}" width="74" height="30" rx="15" fill="{accent}"/>',
-        txt(x + w - 61, y + 49, "OK", 17, C["white"], 800, font=MONO),
+        txt(x + w - 61, y + 49, "OK", 17, C["white"], 800, font=MONO, maxw=60),
         txt(x + 28, y + 122, title, 40, C["ink"], 900, "start", maxw=w - 56),
     ]
     lines = sub if isinstance(sub, list) else [sub]
@@ -608,7 +641,7 @@ def screen_0_cover(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> tu
         draw_path(f"M{gx - gr} {gy}A{gr} {gr} 0 1 0 {gx + gr} {gy}A{gr} {gr} 0 1 0 {gx - gr} {gy}", t + 0.9, 0.95, C["foil"], 5, opacity=0.88)
         + draw_path(f"M{gx} {gy - gr}A{int(gr * 0.55)} {gr} 0 1 0 {gx} {gy + gr}A{int(gr * 0.55)} {gr} 0 1 0 {gx} {gy - gr}", t + 1.1, 0.85, C["foil"], 3.5, opacity=0.72)
         + draw_path(f"M{gx - gr} {gy}H{gx + gr}M{gx - gr + 26} {gy - 66}H{gx + gr - 26}M{gx - gr + 26} {gy + 66}H{gx + gr - 26}", t + 1.25, 0.75, C["foil"], 3, opacity=0.65)
-        + fade(f'<circle cx="{gx}" cy="{gy}" r="30" fill="{C["navy"]}" stroke="{C["gold"]}" stroke-width="5"/>' + txt(gx, gy + 11, yr2, 30, C["gold"], 900, font=MONO), t + 1.7, 0.45)
+        + fade(f'<circle cx="{gx}" cy="{gy}" r="30" fill="{C["navy"]}" stroke="{C["gold"]}" stroke-width="5"/>' + txt(gx, gy + 11, yr2, 30, C["gold"], 900, font=MONO, maxw=48), t + 1.7, 0.45)
     )
     out.append(globe_svg)
 
@@ -625,15 +658,15 @@ def screen_0_cover(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> tu
     foot_svg = (
         txt(px + pw / 2 + 12, py + 862, cov["subtitle"], 30, C["foil"], 600, maxw=660)
         + f'<path d="M{px + 120} {py + 920}H{px + pw - 96}" stroke="{C["foil"]}" stroke-width="1.5" opacity="0.28"/>'
-        + txt(px + 120, py + 980, meta["ownerEn"], 28, C["foil"], 800, "start", MONO, spacing=3)
-        + txt(px + pw - 96, py + 980, meta["passportNo"], 24, C["gold"], 700, "end", MONO)
+        + txt(px + 120, py + 980, meta["ownerEn"], 28, C["foil"], 800, "start", MONO, maxw=340, spacing=3)
+        + txt(px + pw - 96, py + 980, meta["passportNo"], 24, C["gold"], 700, "end", MONO, maxw=240)
         + txt(px + pw / 2 + 12, py + 1044, mrz_cover, 19, C["foil"], 400, font=MONO, opacity=0.45, maxw=660)
     )
     out.append(fade(foot_svg, t + 2.85, 0.6))
 
     ay = y0 + 1415
     under_guide = fade(
-        f'<g>{float_loop(txt(540, ay + 48, "↓", 48, C["gold"], 900), t + 4.3, amp=10, period=1.8)}</g>'
+        f'<g>{float_loop(txt(540, ay + 48, "↓", 48, C["gold"], 900, maxw=80), t + 4.3, amp=10, period=1.8)}</g>'
         + txt(540, ay + 108, cov["afterHint"], 28, C["mat_line"], 700, maxw=760),
         t + 4.1, 0.55
     )
@@ -672,18 +705,28 @@ def screen_1_opening(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> 
     ))
 
     rx, ry, rw, rh = px + 394, py + 242, 534, 412
+    hello_src = meta["oneLineSummary"]
+    if len(wrap_cn(hello_src, OPENING_HELLO_LINE_UNITS)) > OPENING_HELLO_MAX_LINES and meta.get("digest"):
+        hello_src = meta["digest"]
+    hello_lines = _clamp_lines(hello_src, OPENING_HELLO_LINE_UNITS, OPENING_HELLO_MAX_LINES, "屏1 Hello主文案")
+    summary_note_lines = _clamp_lines(
+        opd["summaryNote"],
+        OPENING_SUMMARY_NOTE_LINE_UNITS,
+        OPENING_SUMMARY_NOTE_MAX_LINES,
+        "屏1 opening.summaryNote",
+    )
     hello_card = (
         card(rx, ry, rw, rh, C["white"], 24, C["line"], 2, shadow=False)
         + f'<rect x="{rx}" y="{ry}" width="{rw}" height="74" rx="22" fill="{C["coral"]}"/>'
         + f'<rect x="{rx}" y="{ry + 50}" width="{rw}" height="24" fill="{C["coral"]}"/>'
         + txt(rx + rw / 2, ry + 50, opd["helloTag"], 30, C["white"], 900, spacing=2, maxw=rw - 40)
-        + txt_block(rx + 36, ry + 132, wrap_cn(meta["oneLineSummary"], 16.5)[:4], 27, 44, C["ink"], 600, "start", maxw=rw - 72)
+        + txt_block(rx + 36, ry + 132, hello_lines, 27, 44, C["ink"], 600, "start", maxw=rw - 72)
         + f'<path d="M{rx + 36} {ry + 318}H{rx + rw - 36}" stroke="{C["line"]}" stroke-width="2" stroke-dasharray="8 8"/>'
-        + txt_block(rx + 36, ry + 356, wrap_cn(opd["summaryNote"], 18)[:2], 23, 34, C["muted"], 500, "start", maxw=rw - 72)
+        + txt_block(rx + 36, ry + 356, summary_note_lines, 23, 34, C["muted"], 500, "start", maxw=rw - 72)
     )
     out.append(slide_x(hello_card, t + 1.2, 60, 0.65))
 
-    out.append(fade(txt(px + 44, py + 744, opd["stampsTitle"], 32, C["navy"], 900, "start") + f'<path d="M{px + 44} {py + 768}H{px + pw - 44}" stroke="{C["navy"]}" stroke-width="2" opacity="0.22"/>', t + 1.8, 0.5))
+    out.append(fade(txt(px + 44, py + 744, opd["stampsTitle"], 32, C["navy"], 900, "start", maxw=880) + f'<path d="M{px + 44} {py + 768}H{px + pw - 44}" stroke="{C["navy"]}" stroke-width="2" opacity="0.22"/>', t + 1.8, 0.5))
 
     cols, sw, sh, gx, gy = 4, 206, 212, 20, 26
     sx0, sy0 = px + 44, py + 804
@@ -697,7 +740,7 @@ def screen_1_opening(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> 
             f'<rect x="{n(x + 4)}" y="{n(y + 6)}" width="{sw}" height="{sh}" rx="18" fill="#17191E" opacity="0.09"/>'
             f'<rect x="{n(x)}" y="{n(y)}" width="{sw}" height="{sh}" rx="18" fill="{C["white"]}" stroke="{st["color"]}" stroke-width="3.5" stroke-dasharray="10 6"/>'
             f'<rect x="{n(x + 12)}" y="{n(y + 12)}" width="{sw - 24}" height="{sh - 24}" rx="12" fill="none" stroke="{st["color"]}" stroke-width="1.5" opacity="0.45"/>'
-            + txt(cx, y + 54, st["code"], 22, st["color"], 900, font=MONO)
+            + txt(cx, y + 54, st["code"], 22, st["color"], 900, font=MONO, maxw=sw - 40)
             + f'<circle cx="{cx}" cy="{y + 104}" r="30" fill="{st["color"]}" opacity="0.14"/>'
             + txt(cx, y + 114, st["title"], 28, C["ink"], 900, maxw=sw - 28)
             + f'<rect x="{cx - 60}" y="{y + 148}" width="120" height="36" rx="18" fill="{st["color"]}"/>'
@@ -728,7 +771,7 @@ def screen_2_origin(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
             f'<circle cx="{scx}" cy="{scy}" r="60" fill="{C["cream"]}" stroke="{C["navy"]}" stroke-width="2" stroke-dasharray="8 6"/>'
             + f'<path d="M{scx} {scy - 42}L{scx + 11} {scy - 15}L{scx + 39} {scy - 15}L{scx + 17} {scy + 2}L{scx + 25} {scy + 28}L{scx} {scy + 12}L{scx - 25} {scy + 28}L{scx - 17} {scy + 2}L{scx - 39} {scy - 15}L{scx - 11} {scy - 15}Z" fill="{C["mustard"]}" stroke="{C["navy"]}" stroke-width="2.5"/>'
             + f'<rect x="{scx - 44}" y="{scy + 24}" width="88" height="24" rx="12" fill="{C["navy"]}"/>'
-            + txt(scx, scy + 42, "ORIGIN", 14, C["white"], 800, font=MONO)
+            + txt(scx, scy + 42, "ORIGIN", 14, C["white"], 800, font=MONO, maxw=76)
             + '</g>'
         )
         out.append(float_loop(pop(badge, scx, scy, t + 0.75, 0.65, 0.3, 1.15), t + 1.45, amp=9, period=3.0))
@@ -793,7 +836,7 @@ def screen_2_origin(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
             f'<rect x="{cx - cw / 2 + 5}" y="{cy - ch / 2 + 7}" width="{cw}" height="{ch}" rx="22" fill="#17191E" opacity="0.10"/>'
             f'<rect x="{cx - cw / 2}" y="{cy - ch / 2}" width="{cw}" height="{ch}" rx="22" fill="{C["white"]}" stroke="{nc}" stroke-width="3.5"/>'
             f'<circle cx="{cx - cw / 2 + 52}" cy="{cy}" r="32" fill="{nc}"/>'
-            + txt(cx - cw / 2 + 52, cy + 10, step["step"], 26, C["white"], 900, font=MONO)
+            + txt(cx - cw / 2 + 52, cy + 10, step["step"], 26, C["white"], 900, font=MONO, maxw=52)
             + text_body
         )
         out.append(pop(card_node, cx, cy, t + 2.25 + i * 0.42, 0.5, 0.65, 1.08))
@@ -803,7 +846,7 @@ def screen_2_origin(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
     end_stamp = (
         f'<g transform="rotate(-5 {stx} {sty})">'
         f'<rect x="{stx - 165}" y="{sty - 44}" width="330" height="88" rx="14" fill="{C["navy"]}" stroke="{C["gold"]}" stroke-width="4"/>'
-        + txt(stx, sty - 12, og["stampTop"], 18, C["gold"], 800, font=MONO, spacing=2)
+        + txt(stx, sty - 12, og["stampTop"], 18, C["gold"], 800, font=MONO, maxw=296, spacing=2)
         + txt(stx, sty + 24, og["stampMain"], 30, C["white"], 900, maxw=296)
         + '</g>'
     )
@@ -871,7 +914,7 @@ def screen_3_breakthrough(sb: dict, y0: float, t: float, img_map: dict[str, str]
             f'<rect x="{scx - 60}" y="{scy - 60}" width="120" height="120" rx="24" fill="{C["navy"]}"/>'
             + f'<path d="M{scx + 8} {scy - 44}L{scx - 24} {scy + 2}H{scx - 2}L{scx - 10} {scy + 36}L{scx + 26} {scy - 10}H{scx + 4}Z" fill="{C["gold"]}" stroke="{C["white"]}" stroke-width="2"/>'
             + f'<rect x="{scx - 42}" y="{scy + 28}" width="84" height="24" rx="12" fill="{C["coral"]}"/>'
-            + txt(scx, scy + 45, "FLOW", 14, C["white"], 900, font=MONO)
+            + txt(scx, scy + 45, "FLOW", 14, C["white"], 900, font=MONO, maxw=72)
             + '</g>'
         )
         out.append(float_loop(pop(badge, scx, scy, t + 0.7, 0.65, 0.35, 1.14), t + 1.4, amp=8, period=2.8))
@@ -888,7 +931,7 @@ def screen_3_breakthrough(sb: dict, y0: float, t: float, img_map: dict[str, str]
     fix_stamp = (
         f'<g transform="rotate(-9 {scx} {scy})">'
         f'<rect x="{scx - 104}" y="{scy - 52}" width="208" height="104" rx="16" fill="{C["cream"]}" stroke="{C["coral_dark"]}" stroke-width="5.5" opacity="0.96"/>'
-        + txt(scx, scy - 2, bt["receiptStamp"], 38, C["coral_dark"], 900)
+        + txt(scx, scy - 2, bt["receiptStamp"], 38, C["coral_dark"], 900, maxw=186)
         + txt(scx, scy + 34, bt["receiptStampSub"], 19, C["coral_dark"], 800, maxw=186)
         + '</g>'
     )
@@ -908,7 +951,7 @@ def screen_3_breakthrough(sb: dict, y0: float, t: float, img_map: dict[str, str]
 
     tx, ty, tw, th = 54, y0 + 1006, 972, 616
     out.append(rise(card(tx, ty, tw, th, C["cream"], 36, C["line"], 2, grid_paper=True), t + 2.9, 0.65, 45))
-    out.append(fade(txt(tx + 44, ty + 78, bt["trackTitle"], 38, C["ink"], 900, "start") + txt(tx + tw - 44, ty + 78, "LOOP ↺", 24, C["mint_dark"], 800, "end", MONO), t + 3.2, 0.5))
+    out.append(fade(txt(tx + 44, ty + 78, bt["trackTitle"], 38, C["ink"], 900, "start", maxw=720) + txt(tx + tw - 44, ty + 78, "LOOP ↺", 24, C["mint_dark"], 800, "end", MONO, maxw=130), t + 3.2, 0.5))
 
     cw, gap = 204, 28
     left0 = tx + 36
@@ -937,7 +980,7 @@ def screen_3_breakthrough(sb: dict, y0: float, t: float, img_map: dict[str, str]
         desc_lines = node.get("descLines") or wrap_cn(node.get("detail", ""), 7.5)
         n_svg = (
             f'<circle cx="{n(nx)}" cy="{p_y}" r="16" fill="{C["white"]}" stroke="{C["navy"]}" stroke-width="5"/>'
-            + txt(nx, p_y - 38, node["meter"], 24, C["navy"], 900, font=MONO)
+            + txt(nx, p_y - 38, node["meter"], 24, C["navy"], 900, font=MONO, maxw=cw)
             + f'<path d="M{n(nx)} {p_y + 16}V{card_y}" stroke="{C["navy"]}" stroke-width="3" opacity="0.35"/>'
             + f'<rect x="{n(card_x)}" y="{n(card_y)}" width="{cw}" height="{ch}" rx="20" fill="{C["white"]}" stroke="{C["mint_dark"]}" stroke-width="3"/>'
             + f'<rect x="{n(card_x + 28)}" y="{n(card_y + 18)}" width="{cw - 56}" height="8" rx="4" fill="{C["mint"]}"/>'
@@ -968,7 +1011,7 @@ def screen_4_system(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
             f'<rect x="{iso_x + 60}" y="{iso_y + 210}" width="320" height="72" rx="14" fill="{C["navy"]}"/>'
             f'<rect x="{iso_x + 90}" y="{iso_y + 130}" width="260" height="72" rx="14" fill="{C["royal"]}"/>'
             f'<rect x="{iso_x + 120}" y="{iso_y + 52}" width="200" height="72" rx="14" fill="{C["coral"]}"/>'
-            + txt(iso_x + 220, iso_y + 98, sy["heroValue"], 34, C["white"], 900)
+            + txt(iso_x + 220, iso_y + 98, sy["heroValue"], 34, C["white"], 900, maxw=180)
         )
         out.append(pop(stack, iso_x + 220, iso_y + 180, t + 0.9, 0.72, 0.75, 1.05))
 
@@ -1001,7 +1044,7 @@ def screen_4_system(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
             f'<path d="M{scx - 36} {scy - 86}V{scy - 26}L{scx - 16} {scy - 42}L{scx + 4} {scy - 26}V{scy - 86}" fill="{C["coral"]}"/>'
             f'<circle cx="{scx}" cy="{scy + 4}" r="30" fill="{C["white"]}" stroke="{C["royal"]}" stroke-width="6"/>'
             f'<path d="M{scx + 22} {scy + 26}L{scx + 42} {scy + 46}" stroke="{C["navy"]}" stroke-width="8" stroke-linecap="round"/>'
-            + txt(scx, scy + 68, "DOCS", 18, C["navy"], 900, font=MONO)
+            + txt(scx, scy + 68, "DOCS", 18, C["navy"], 900, font=MONO, maxw=120)
             + '</g>'
         )
         out.append(float_loop(pop(badge, scx, scy, t + 1.15, 0.65, 0.4, 1.12), t + 1.85, amp=10, period=2.7))
@@ -1017,10 +1060,16 @@ def screen_4_system(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
         out.append(slide_x(visa_svg, t + 2.0 + i * 0.45, -70 if c == 0 else 70, 0.62))
 
     qy = py + 1356
+    mantra_lines = _clamp_lines(
+        sy["mantraNote"],
+        SYSTEM_MANTRA_NOTE_LINE_UNITS,
+        SYSTEM_MANTRA_NOTE_MAX_LINES,
+        "屏4 system.mantraNote",
+    )
     quote_box = (
         card(px + 44, qy, pw - 88, 166, C["ink"], 24, None, shadow=False)
         + f'<rect x="{px + 76}" y="{qy + 36}" width="10" height="94" rx="5" fill="{C["mustard"]}"/>'
-        + txt_block(px + 108, qy + 72, wrap_cn(sy["mantraNote"], 23)[:2], 29, 46, C["white"], 800, "start", maxw=pw - 176)
+        + txt_block(px + 108, qy + 72, mantra_lines, 29, 46, C["white"], 800, "start", maxw=pw - 176)
     )
     out.append(rise(quote_box, t + 4.1, 0.65, 40))
     return out, 8.8
@@ -1060,9 +1109,9 @@ def screen_5_rhythm(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
 
     legend_svg = (
         f'<rect x="{bx + 44}" y="{by + 108}" width="26" height="18" rx="5" fill="{C["royal"]}"/>'
-        + txt(bx + 80, by + 124, ry["legendAuto"], 22, C["muted"], 700, "start")
+        + txt(bx + 80, by + 124, ry["legendAuto"], 22, C["muted"], 700, "start", maxw=126)
         + f'<rect x="{bx + 216}" y="{by + 108}" width="26" height="18" rx="5" fill="{C["coral"]}"/>'
-        + txt(bx + 252, by + 124, ry["legendHuman"], 22, C["coral_dark"], 800, "start")
+        + txt(bx + 252, by + 124, ry["legendHuman"], 22, C["coral_dark"], 800, "start", maxw=260)
     )
     out.append(fade(legend_svg, t + 2.25, 0.45))
 
@@ -1085,7 +1134,7 @@ def screen_5_rhythm(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
             + fade(
                 f'<rect x="{x + 18}" y="{y_top + 18}" width="{bar_w - 36}" height="38" rx="19" fill="{C["white"]}" opacity="0.92"/>'
                 + txt(x + bar_w / 2, y_top + 45, badge_txt, 20, col, 900, maxw=bar_w - 44)
-                + txt(x + bar_w / 2, y_top - 18, f"0{bar['step']}", 24, col, 900, font=MONO),
+                + txt(x + bar_w / 2, y_top - 18, f"0{bar['step']}", 24, col, 900, font=MONO, maxw=bar_w),
                 at + 0.55, 0.38
             )
             + fade(
@@ -1117,7 +1166,7 @@ def screen_6_life(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> tup
         a_card = (
             card(ax, ay, aw, ah, C["charcoal_card"], 26, adv["color"], 2.5, shadow=False)
             + f'<rect x="{ax + 28}" y="{ay + 28}" width="142" height="36" rx="18" fill="{adv["color"]}" opacity="0.22"/>'
-            + txt(ax + 99, ay + 53, adv["tag"], 18, adv["color"], 800, font=MONO)
+            + txt(ax + 99, ay + 53, adv["tag"], 18, adv["color"], 800, font=MONO, maxw=124)
             + txt(ax + 28, ay + 114, adv["name"], 34, C["white"], 900, "start", maxw=aw - 56)
             + f'<path d="M{ax + 28} {ay + 138}H{ax + aw - 28}" stroke="{adv["color"]}" stroke-width="2" opacity="0.35"/>'
             + txt_block(ax + 28, ay + 184, adv["lines"][:3], 25, 44, "#D7DCE5", 600, "start", maxw=aw - 56)
@@ -1137,7 +1186,7 @@ def screen_6_life(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> tup
             f'begin="{n(t + 1.4 + k * 0.09)}s" dur="{n(1.5 + (k % 3) * 0.25)}s" repeatCount="indefinite"/>'
             f'<rect x="-8" y="{-bh_val // 2}" width="16" height="{bh_val}" rx="8" fill="{wc}"/></g></g>'
         )
-    out.append(fade(txt(tx + 120, wave_y + 8, "RHYTHM", 20, "#9CA3AF", 800, "start", MONO) + "".join(wave_bars) + txt(tx + tw - 54, wave_y + 8, "STEADY", 20, C["mint"], 800, "end", MONO), t + 1.35, 0.5))
+    out.append(fade(txt(tx + 120, wave_y + 8, "RHYTHM", 20, "#9CA3AF", 800, "start", MONO, maxw=110) + "".join(wave_bars) + txt(tx + tw - 54, wave_y + 8, "STEADY", 20, C["mint"], 800, "end", MONO, maxw=110), t + 1.35, 0.5))
 
     bx, by, bw, bh = 54, y0 + 762, 972, 862
     out.append(rise(card(bx, by, bw, bh, C["cream"], 36, C["line"], 2, grid_paper=True), t + 1.7, 0.65, 45))
@@ -1195,7 +1244,7 @@ def screen_7_archive(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> 
         )
         out.append(pop(s_card, x + cw / 2, sy0 + 112, t + 0.85 + i * 0.28, 0.56, 0.65, 1.09))
 
-    out.append(fade(txt(px + 44, py + 586, ar["tagsTitle"], 34, C["navy"], 900, "start") + f'<path d="M{px + 44} {py + 610}H{px + pw - 44}" stroke="{C["navy"]}" stroke-width="2" opacity="0.22"/>', t + 1.85, 0.5))
+    out.append(fade(txt(px + 44, py + 586, ar["tagsTitle"], 34, C["navy"], 900, "start", maxw=880) + f'<path d="M{px + 44} {py + 610}H{px + pw - 44}" stroke="{C["navy"]}" stroke-width="2" opacity="0.22"/>', t + 1.85, 0.5))
 
     tw_tag, th_tag, tx_gap, ty_gap = 426, 178, 32, 34
     tx0, ty0 = px + 44, py + 658
@@ -1271,8 +1320,8 @@ def screen_8_ending(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
         f'<g transform="rotate(-11 {ex} {ey})">'
         f'<rect x="{ex - 106}" y="{ey - 52}" width="212" height="104" rx="14" fill="none" stroke="{C["ink"]}" stroke-width="6"/>'
         f'<rect x="{ex - 94}" y="{ey - 40}" width="188" height="80" rx="8" fill="none" stroke="{C["ink"]}" stroke-width="2"/>'
-        + txt(ex, ey - 2, sm["exitStampMain"], 25, C["ink"], 900, font=MONO)
-        + txt(ex, ey + 28, sm["exitStampSub"], 20, C["ink"], 800, font=MONO)
+        + txt(ex, ey - 2, sm["exitStampMain"], 25, C["ink"], 900, font=MONO, maxw=172)
+        + txt(ex, ey + 28, sm["exitStampSub"], 20, C["ink"], 800, font=MONO, maxw=172)
         + '</g>'
     )
     out.append(slam(exit_stamp, ex, ey, t + 2.55, 0.38, 1.85))
@@ -1283,8 +1332,8 @@ def screen_8_ending(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
         f'<g transform="rotate(9 {gx} {gy})">'
         f'<circle cx="{gx}" cy="{gy}" r="64" fill="{C["gold"]}" stroke="{C["gold_deep"]}" stroke-width="5"/>'
         f'<circle cx="{gx}" cy="{gy}" r="50" fill="none" stroke="{C["ink"]}" stroke-width="2" stroke-dasharray="6 4"/>'
-        + txt(gx, gy - 8, sm["waxStampTop"], 16, C["ink"], 900, font=MONO)
-        + txt(gx, gy + 26, sm["waxStampMain"], 32, C["ink"], 900, font=MONO)
+        + txt(gx, gy - 8, sm["waxStampTop"], 16, C["ink"], 900, font=MONO, maxw=84)
+        + txt(gx, gy + 26, sm["waxStampMain"], 32, C["ink"], 900, font=MONO, maxw=90)
         + '</g>'
     )
     out.append(slam(gold_stamp, gx, gy, t + 3.05, 0.38, 1.8))
@@ -1293,7 +1342,7 @@ def screen_8_ending(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
     bx, by, bw, bh = 54, y0 + 836, 972, 788
     out.append(rise(card(bx, by, bw, bh, C["navy"], 36, C["navy_edge"], 3), t + 3.3, 0.65, 45))
     out.append(fade(
-        txt(bx + bw / 2, by + 98, sm["closingTitle"], 48, C["gold"], 900)
+        txt(bx + bw / 2, by + 98, sm["closingTitle"], 48, C["gold"], 900, maxw=bw - 120)
         + f'<path d="M{bx + 180} {by + 132}H{bx + bw - 180}" stroke="{C["foil"]}" stroke-width="2" opacity="0.32"/>'
         + txt_block(bx + bw / 2, by + 202, sm["closingLines"][:4], 30, 56, C["white"], 600, "middle", maxw=bw - 120),
         t + 3.65, 0.65
@@ -1305,7 +1354,7 @@ def screen_8_ending(sb: dict, y0: float, t: float, img_map: dict[str, str]) -> t
     egg_inner = (
         card(ex0, ey0, ew, eh, C["cream"], 24, C["gold"], 4, shadow=False)
         + tape(ex0 + ew / 2, ey0 + 2, 160, 28, C["coral"], rot=-2)
-        + txt(ex0 + ew / 2, ey0 + 66, fortune["tag"], 24, C["coral_dark"], 900, font=MONO)
+        + txt(ex0 + ew / 2, ey0 + 66, fortune["tag"], 24, C["coral_dark"], 900, font=MONO, maxw=ew - 72)
         + txt_block(ex0 + ew / 2, ey0 + 128, fortune_lines[:3], 28, 48, C["ink"], 800, "middle", maxw=ew - 72)
     )
     out.append(fade(egg_inner, t + 4.1, 0.45))

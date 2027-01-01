@@ -195,6 +195,7 @@ def validate(data: dict[str, Any], assets_dir: Path | None = None) -> list[tuple
     check_item_fields(issues, get_path(data, "breakthrough.wechatMetrics"), "breakthrough.wechatMetrics", ("value", "label", "sub", "bg", "fg", "accent"))
     check_item_fields(issues, get_path(data, "system.visas"), "system.visas", ("id", "stampTop", "title", "bg", "accent", "detail"), any_of_keys=(("subLines", "subtitle"),))
     check_item_fields(issues, get_path(data, "rhythm.pipeline"), "rhythm.pipeline", ("id", "step", "label", "shortLabel", "sub", "role", "detail"), ("heightPct",))
+    check_item_fields(issues, get_path(data, "rhythm.wechatStats"), "rhythm.wechatStats", ("value", "label"))
     check_item_fields(issues, get_path(data, "life.advisors"), "life.advisors", ("id", "name", "tag", "color"), any_of_keys=(("lines",),))
     check_item_fields(issues, get_path(data, "life.happyGroups"), "life.happyGroups", ("code", "title", "body"))
     check_item_fields(issues, get_path(data, "summary.metrics"), "summary.metrics", ("value", "sub", "pill", "bg"))
@@ -214,14 +215,86 @@ def validate(data: dict[str, Any], assets_dir: Path | None = None) -> list[tuple
         ):
             issues.append(("ERROR", f"breakthrough.receiptItems[{i}] 应为包含至少 2 个非空字符串的列表"))
 
-    # 全 9 屏防溢出视觉宽度安全线（阈值统一来自 scripts/limits.py）
+    # 全 9 屏防溢出视觉宽度安全线（阈值统一来自 scripts/limits.py，覆盖全部 SVG 渲染字段）
+    archive_enabled = get_path(data, "archive.enabled") is not False
+    scalar_checks = [
+        ("meta.ownerName", "meta.ownerName"),
+        ("meta.ownerEn", "meta.ownerEn"),
+        ("meta.passportNo", "meta.passportNo"),
+        ("cover.kicker", "cover.kicker"),
+        ("cover.pill", "cover.pill"),
+        ("cover.subtitle", "cover.subtitle"),
+        ("cover.peekTop", "cover.peekTop"),
+        ("cover.peekSide", "cover.peekSide"),
+        ("cover.tapHint", "cover.tapHint"),
+        ("cover.tapSub", "cover.tapSub"),
+        ("cover.afterHint", "cover.afterHint"),
+        ("opening.chapterLabel", "chapterLabel"),
+        ("opening.title", "opening.title"),
+        ("opening.helloTag", "opening.helloTag"),
+        ("opening.summaryNote", "opening.summaryNote"),
+        ("opening.stampsTitle", "opening.stampsTitle"),
+        ("origin.chapterLabel", "chapterLabel"),
+        ("origin.title", "origin.title"),
+        ("origin.flapHeading", "origin.flapHeading"),
+        ("origin.rightHeading", "origin.rightHeading"),
+        ("origin.stampTop", "origin.stampTop"),
+        ("origin.stampMain", "origin.stampMain"),
+        ("breakthrough.chapterLabel", "chapterLabel"),
+        ("breakthrough.title", "breakthrough.title"),
+        ("breakthrough.receiptTitle", "breakthrough.receiptTitle"),
+        ("breakthrough.receiptStamp", "breakthrough.receiptStamp"),
+        ("breakthrough.receiptStampSub", "breakthrough.receiptStampSub"),
+        ("breakthrough.trackTitle", "breakthrough.trackTitle"),
+        ("breakthrough.leftFootnote", "breakthrough.leftFootnote"),
+        ("system.chapterLabel", "chapterLabel"),
+        ("system.title", "system.title"),
+        ("system.heroValue", "system.heroValue"),
+        ("system.mantraNote", "system.mantraNote"),
+        ("rhythm.chapterLabel", "chapterLabel"),
+        ("rhythm.title", "rhythm.title"),
+        ("rhythm.chartTitle", "rhythm.chartTitle"),
+        ("rhythm.legendAuto", "rhythm.legendAuto"),
+        ("rhythm.legendHuman", "rhythm.legendHuman"),
+        ("rhythm.note", "rhythm.note"),
+        ("life.chapterLabel", "chapterLabel"),
+        ("life.title", "life.title"),
+        ("life.happyTitle", "life.happyTitle"),
+        ("life.badgeBig", "life.badgeBig"),
+        ("life.badgeSub", "life.badgeSub"),
+        ("summary.chapterLabel", "chapterLabel"),
+        ("summary.exitStampMain", "summary.exitStampMain"),
+        ("summary.exitStampSub", "summary.exitStampSub"),
+        ("summary.waxStampTop", "summary.waxStampTop"),
+        ("summary.waxStampMain", "summary.waxStampMain"),
+        ("summary.closingTitle", "summary.closingTitle"),
+        ("backCover.eggCoverTitle", "backCover.eggCoverTitle"),
+        ("backCover.eggCoverSub", "backCover.eggCoverSub"),
+    ]
+    if archive_enabled:
+        scalar_checks.extend([
+            ("archive.chapterLabel", "chapterLabel"),
+            ("archive.title", "archive.title"),
+            ("archive.subtitle", "archive.subtitle"),
+            ("archive.tagsTitle", "archive.tagsTitle"),
+            ("archive.wechatBottomHint", "archive.wechatBottomHint"),
+        ])
+    for dotted_path, limit_key in scalar_checks:
+        check_units(issues, get_path(data, dotted_path), limit_key, dotted_path)
+
+    headline_lines = get_path(data, "summary.headlineLines")
+    if isinstance(headline_lines, list):
+        check_units(issues, "".join(str(x) for x in headline_lines), "summary.headline", "summary.headlineLines")
+
     for i, s in enumerate(get_path(data, "opening.stamps") or []):
         if isinstance(s, dict):
+            check_units(issues, s.get("code"), "opening.stamps.code", f"opening.stamps[{i}].code")
             check_units(issues, s.get("title"), "opening.stamps.title", f"opening.stamps[{i}].title")
             check_units(issues, s.get("tag"), "opening.stamps.tag", f"opening.stamps[{i}].tag")
 
     for i, st in enumerate(get_path(data, "origin.steps") or []):
         if isinstance(st, dict):
+            check_units(issues, st.get("step"), "origin.steps.step", f"origin.steps[{i}].step")
             check_units(issues, st.get("title"), "origin.steps.title", f"origin.steps[{i}].title")
             check_units(issues, st.get("desc"), "origin.steps.desc", f"origin.steps[{i}].desc")
     for i, ln in enumerate(get_path(data, "origin.introLines") or []):
@@ -235,29 +308,37 @@ def validate(data: dict[str, Any], assets_dir: Path | None = None) -> list[tuple
             check_units(issues, item[1], "breakthrough.receiptItems.val", f"breakthrough.receiptItems[{i}][1]")
     for i, m in enumerate(get_path(data, "breakthrough.wechatMetrics") or []):
         if isinstance(m, dict):
+            check_units(issues, m.get("value"), "breakthrough.wechatMetrics.value", f"breakthrough.wechatMetrics[{i}].value")
             check_units(issues, m.get("label"), "breakthrough.wechatMetrics.label", f"breakthrough.wechatMetrics[{i}].label")
             check_units(issues, m.get("sub"), "breakthrough.wechatMetrics.sub", f"breakthrough.wechatMetrics[{i}].sub")
     for i, node in enumerate(get_path(data, "breakthrough.nodes") or []):
         if isinstance(node, dict):
+            check_units(issues, node.get("meter"), "breakthrough.nodes.meter", f"breakthrough.nodes[{i}].meter")
             check_units(issues, node.get("title"), "breakthrough.nodes.title", f"breakthrough.nodes[{i}].title")
             for j, dl in enumerate(node.get("descLines") or []):
                 check_units(issues, dl, "breakthrough.nodes.descLines", f"breakthrough.nodes[{i}].descLines[{j}]")
 
     for i, v in enumerate(get_path(data, "system.visas") or []):
         if isinstance(v, dict):
+            check_units(issues, v.get("stampTop"), "system.visas.stampTop", f"system.visas[{i}].stampTop")
             check_units(issues, v.get("title"), "system.visas.title", f"system.visas[{i}].title")
             for j, sl in enumerate(v.get("subLines") or []):
                 check_units(issues, sl, "system.visas.subLines", f"system.visas[{i}].subLines[{j}]")
 
+    for i, ws in enumerate(get_path(data, "rhythm.wechatStats") or []):
+        if isinstance(ws, dict):
+            check_units(issues, ws.get("value"), "rhythm.wechatStats.value", f"rhythm.wechatStats[{i}].value")
+            check_units(issues, ws.get("label"), "rhythm.wechatStats.label", f"rhythm.wechatStats[{i}].label")
     for i, b in enumerate(get_path(data, "rhythm.pipeline") or []):
         if isinstance(b, dict):
             check_units(issues, b.get("label"), "rhythm.pipeline.label", f"rhythm.pipeline[{i}].label")
             check_units(issues, b.get("shortLabel"), "rhythm.pipeline.shortLabel", f"rhythm.pipeline[{i}].shortLabel")
             check_units(issues, b.get("sub"), "rhythm.pipeline.sub", f"rhythm.pipeline[{i}].sub")
-    check_units(issues, get_path(data, "rhythm.note"), "rhythm.note", "rhythm.note")
 
     for i, adv in enumerate(get_path(data, "life.advisors") or []):
         if isinstance(adv, dict):
+            check_units(issues, adv.get("tag"), "life.advisors.tag", f"life.advisors[{i}].tag")
+            check_units(issues, adv.get("name"), "life.advisors.name", f"life.advisors[{i}].name")
             for j, ln in enumerate(adv.get("lines") or []):
                 check_units(issues, ln, "life.advisors.lines", f"life.advisors[{i}].lines[{j}]")
     for i, item in enumerate(get_path(data, "life.happyItems") or []):
@@ -265,17 +346,20 @@ def validate(data: dict[str, Any], assets_dir: Path | None = None) -> list[tuple
             for j, ln in enumerate(item):
                 check_units(issues, ln, "life.happyItems", f"life.happyItems[{i}][{j}]")
 
-    for i, st in enumerate(get_path(data, "archive.stats") or []):
-        if isinstance(st, dict):
-            check_units(issues, st.get("label"), "archive.stats.label", f"archive.stats[{i}].label")
-            check_units(issues, st.get("sub"), "archive.stats.sub", f"archive.stats[{i}].sub")
-    for i, tg in enumerate(get_path(data, "archive.tags") or []):
-        if isinstance(tg, dict):
-            check_units(issues, tg.get("tag"), "archive.tags.tag", f"archive.tags[{i}].tag")
-            check_units(issues, tg.get("desc"), "archive.tags.desc", f"archive.tags[{i}].desc")
+    if archive_enabled:
+        for i, st in enumerate(get_path(data, "archive.stats") or []):
+            if isinstance(st, dict):
+                check_units(issues, st.get("value"), "archive.stats.value", f"archive.stats[{i}].value")
+                check_units(issues, st.get("label"), "archive.stats.label", f"archive.stats[{i}].label")
+                check_units(issues, st.get("sub"), "archive.stats.sub", f"archive.stats[{i}].sub")
+        for i, tg in enumerate(get_path(data, "archive.tags") or []):
+            if isinstance(tg, dict):
+                check_units(issues, tg.get("tag"), "archive.tags.tag", f"archive.tags[{i}].tag")
+                check_units(issues, tg.get("desc"), "archive.tags.desc", f"archive.tags[{i}].desc")
 
     for i, m in enumerate(get_path(data, "summary.metrics") or []):
         if isinstance(m, dict):
+            check_units(issues, m.get("value"), "summary.metrics.value", f"summary.metrics[{i}].value")
             check_units(issues, m.get("sub"), "summary.metrics.sub", f"summary.metrics[{i}].sub")
             check_units(issues, m.get("pill"), "summary.metrics.pill", f"summary.metrics[{i}].pill")
     for i, ln in enumerate(get_path(data, "summary.closingLines") or []):
@@ -283,6 +367,7 @@ def validate(data: dict[str, Any], assets_dir: Path | None = None) -> list[tuple
 
     for i, ft in enumerate(get_path(data, "backCover.eggFortunes") or []):
         if isinstance(ft, dict):
+            check_units(issues, ft.get("tag"), "backCover.eggFortunes.tag", f"backCover.eggFortunes[{i}].tag")
             for j, ln in enumerate(ft.get("lines") or []):
                 check_units(issues, ln, "backCover.eggFortunes.lines", f"backCover.eggFortunes[{i}].lines[{j}]")
 

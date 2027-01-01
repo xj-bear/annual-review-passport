@@ -90,7 +90,7 @@ python3 <skill_dir>/scripts/build_wechat_svg.py <target_dir>/review.json --out <
 验证标准：
 - 命令返回码必须为 `0`；
 - 终端输出两个版本的审计结果（`article.html` 与纯矢量一键复制版 `article-copy.html`）均为 `[PASS] 0 违规，完全符合微信公众号 SVG 白名单` 且体积 `< 600 KB`；
-- 检查 `<target_dir>/wechat/build-report.json`，确认 `status == "pass"` 且 `warnings` 数组为空（若非空，必须按提示精简对应文案后重新生成）；
+- 检查 `<target_dir>/wechat/build-report.json`，确认 `status == "pass"` 且 `warnings` 数组为空（现已 100% 覆盖全部 SVG 文本节点：任意文本被压至 `< 62%` 字号、发生截断或撞边都会令 `status` 变为 `warn`，必须按提示精简对应文案后重新生成）；
 - 引导用户在 `preview.html` 中拖时间轴/点「一键展开全部」确认无文字挤压；有本地图片时可切换「纯矢量一键排版版（推荐）」与「含本地图预览版」对比。
 
 ### Step 6：交付产物与 3 步一键排版指引
