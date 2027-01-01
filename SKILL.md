@@ -1,0 +1,89 @@
+---
+name: annual-review-passport
+description: >-
+  将用户的年度经历整理成双端「手帐护照」年度复盘模板：1) 桌面端 3D 翻页 + 移动端滑动卡片的互动复盘网页（无配音、极易上手）；
+  2) 微信公众号渐进式动态 SVG 长图（打开后逐屏生长、点击拆彩蛋）。支持两种入口：4 轮轻量化访谈，或直接导入用户已写的年度总结文章/笔记。
+  当用户提到“年度复盘”“年终总结”“做复盘网页”“做复盘公众号长图”“手帐护照复盘”“用复盘模板”时使用本技能。
+---
+
+# 年度复盘手帐护照（annual-review-passport）
+
+本技能帮助你把任意用户的年度经历，通过**访谈**或**文章导入**整理为统一的 `review.json` 数据源，并一键编排出双端复盘作品：
+
+1. **互动护照网页（`web/`）**：React + Vite + TypeScript 静态站点，桌面端墨绿切割垫 3D 翻书（含可展开实践清单折页），移动端 19 张可拖拽卡片。已砍掉配音与外部音频依赖，仅保留可开关的纸张翻页音效，零门槛部署。
+2. **微信公众号渐进式动态 SVG 长图（`wechat/`）**：纯 SVG + SMIL 原生动画，打开即按时间轴逐屏生长，末尾带点击拆开来年特别签。自带本地 `preview.html`（含时间轴拖拽、重播、一键复制到公众号）和合规白名单审计。
+
+> 所有命令中的 `<skill_dir>` 指本 `SKILL.md` 所在目录。
+
+## 核心铁律
+
+- **绝不编造事实**：所有数字、时间、项目、成果、情绪与引语必须来自用户的真实输入或明确确认。禁止擅自虚构或夸大。
+- **先确认事实清单，再渲染编排**：在写入正式产物前，必须先用 `validate_review.py --checklist` 生成事实核对清单并经用户点头。
+- **隐私与凭证安全**：不要替用户自动发布公众号或公开部署；任何 API Key / AppSecret 仅由用户在本地环境变量自行管理，禁止写入仓库文件。
+
+## 标准工作流（6 步）
+
+### Step 1：确认采集模式与交付范围
+
+先一次问清用户两个问题（别挤牙膏）：
+1. **素材来源**：
+   - **模式 A（访谈式）**：还没有现成文章，由你通过 4 轮轻松对话挖掘素材 → 先读 [interview-guide.md](./references/interview-guide.md)
+   - **模式 B（文章导入）**：已经有年终总结文章、周报合集或零散笔记 → 直接粘贴或提供路径，提取后一次性补齐缺口 → 先读 [interview-guide.md](./references/interview-guide.md)
+2. **素材与选项**：
+   - 昵称 / 英文代号 / 复盘年份（如 2026 → 2027）；
+   - 是否需要第 8 页 / 第 7 屏「个人档案 / 账号 / 书单墙」（不需要可设 `archive.enabled: false`）；
+   - 配图偏好：**零门槛纯文字+内置手帐贴纸** / **提供 1–4 张个人照片** / **用生图工具生成手帐风插画**。
+
+### Step 2：整理内容并向用户确认事实
+
+按 [schema.md](./references/schema.md) 的字段与字数安全线整理出一份完整的 `review.json`：
+- 可以从 [sample-review.json](./examples/sample-review.json) 复制结构再逐项替换成用户内容；
+- 关键防溢出约束：微信摘要 `meta.digest` **≤ 54 字**、12 枚印章标题 ≤ 6 字、5 步柱状图 `shortLabel` ≤ 5 字；
+- 在用户的独立工作目录保存 `review.json`（推荐放在 `<target_dir>/review.json`）。
+
+### Step 3：校验数据结构与事实清单
+
+```bash
+python3 <skill_dir>/scripts/validate_review.py <target_dir>/review.json --assets-dir <target_dir>/assets --checklist
+```
+
+- 若出现 `[ERROR]`，必须修正后再继续；
+- 若出现 `[WARN]`（例如字数偏长），建议精简润色以免卡片挤压；
+- 将生成的事实核对清单展示给用户，请用户确认全部数字和表述无误。
+
+### Step 4：初始化工作目录并生成网页端
+
+```bash
+python3 <skill_dir>/scripts/init_project.py <target_dir>
+python3 <skill_dir>/scripts/generate_web_data.py <target_dir>/review.json --web-dir <target_dir>/web --assets-dir <target_dir>/assets
+```
+
+如需构建和本地预览网页：
+
+```bash
+cd <target_dir>/web && npm install && npm run build
+npm run dev   # 本地预览 http://localhost:5173
+```
+
+### Step 5：生成微信公众号动态 SVG 长图与合规审计
+
+生成前如涉及自定义修改，请先读 [wechat-svg-rules.md](./references/wechat-svg-rules.md)。
+
+```bash
+python3 <skill_dir>/scripts/build_wechat_svg.py <target_dir>/review.json --out <target_dir>/wechat --assets-dir <target_dir>/assets
+```
+
+可选参数：
+- `--speed 1.15`：整体放慢 15%（`0.85` 为加快 15%）。
+
+验证标准：
+- 命令返回码必须为 `0`；
+- 终端输出 `[PASS] 0 违规，完全符合微信公众号 SVG 白名单` 且体积 `< 600 KB`；
+- 提醒用户在浏览器打开 `<target_dir>/wechat/preview.html` 拖时间轴检查文字挤压、折行与图片显示（如使用了本地图片，提示粘贴到公众号后台后需在编辑器内替换或通过图床工具上传）。
+
+### Step 6：交付产物与后续发布说明
+
+向用户清晰汇总：
+1. 互动网页项目路径、本地构建结果与预览命令（`npm run dev` / `dist/`）；
+2. 公众号动态长图路径：`<target_dir>/wechat/preview.html`（点击顶部「复制到公众号」按钮粘贴到公众号编辑器即可）、`article.html`、`long.svg`；
+3. 提醒当前为 Phase 1（本地生成与预览），如需了解 Cloudflare Pages 一键发布与回填原文链接的后续规划，参阅 [deploy-roadmap.md](./references/deploy-roadmap.md)。

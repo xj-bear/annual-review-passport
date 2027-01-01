@@ -1,0 +1,45 @@
+:root {
+  /* Cutting mat & environment */
+  --mat-bg-center: #467355;
+  --mat-bg-edge: #294935;
+  --mat-line: rgba(235, 245, 236, 0.24);
+  --mat-line-soft: rgba(235, 245, 236, 0.11);
+
+  /* Passport leather */
+  --navy-leather: #27346e;
+  --navy-leather-dark: #19224d;
+  --navy-leather-edge: #35458b;
+  --foil-silver: #dbe3f0;
+
+  /* Spread paper palette */
+  --paper-cream: #f4f0e6;
+  --paper-coral: #e86f6f;
+  --paper-mustard: #f1ca54;
+  --paper-royal: #4b5ae4;
+  --paper-mint: #84cfaf;
+  --paper-charcoal: #1a1d23;
+  --paper-white: #faf8f3;
+
+  /* Ink & accents */
+  --ink-dark: #17191e;
+  --ink-muted: #5a5d66;
+  --ink-light: #f5f2ea;
+  --accent-red: #d14d4d;
+  --accent-cobalt: #3c4be0;
+  --accent-gold: #e5be54;
+  --accent-gold-deep: #b88a24;
+
+  /* Typography */
+  --font-display: 'Anton', 'Noto Sans SC', 'PingFang SC', Impact, sans-serif;
+  --font-serif: 'Fraunces', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  --font-mono: 'Space Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-grotesk: 'Inter Tight', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', system-ui, sans-serif;
+  --font-hand: 'Long Cang', 'HanziPen SC', 'Kaiti SC', 'STKaiti', 'Permanent Marker', cursive;
+  --font-extended: 'Archivo', 'Noto Sans SC', 'PingFang SC', sans-serif;
+
+  /* Passport geometry */
+  --page-w: 430px;
+  --page-h: 580px;
+  --spread-w: 860px;
+  --book-radius: 18px;
+}
