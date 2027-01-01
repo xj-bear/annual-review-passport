@@ -6,6 +6,7 @@ import { PAGE_METAS, REVIEW_DATA } from '../../data/reviewData';
 interface ShareModalProps {
   open: boolean;
   currentPage: number;
+  matColor: string;
   captureRef: React.RefObject<HTMLDivElement | null>;
   onClose: () => void;
   onNotify: (msg: string) => void;
@@ -14,6 +15,7 @@ interface ShareModalProps {
 export const ShareModal: React.FC<ShareModalProps> = ({
   open,
   currentPage,
+  matColor,
   captureRef,
   onClose,
   onNotify,
@@ -36,7 +38,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       const dataUrl = await toPng(node, {
         cacheBust: true,
         pixelRatio: 2,
-        backgroundColor: '#3b644a',
+        backgroundColor: matColor,
       });
       const link = document.createElement('a');
       link.download = `${ownerEn.toLowerCase()}-${year}-review-page-${currentPage}.png`;

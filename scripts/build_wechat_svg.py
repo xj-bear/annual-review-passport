@@ -30,6 +30,7 @@ from typing import Any, Iterable
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 BUILTIN_ASSETS = SKILL_ROOT / "templates" / "web-passport" / "public" / "assets"
+PALETTES_PATH = SKILL_ROOT / "themes" / "palettes.json"
 
 # ==================== 画布与色彩 Token ====================
 
@@ -40,35 +41,17 @@ PAD_BOTTOM = 120
 CN = "'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif"
 MONO = "Menlo, 'SFMono-Regular', Consolas, monospace"
 
-C = {
-    "mat": "#335A42",
-    "mat_dark": "#264633",
-    "mat_mid": "#3C674D",
-    "mat_line": "#EBF5EC",
-    "shadow": "#152B1E",
-    "navy": "#27346E",
-    "navy_dark": "#19224D",
-    "navy_edge": "#3C4FA0",
-    "foil": "#DBE3F0",
-    "cream": "#F4F0E6",
-    "white": "#FAF8F3",
-    "coral": "#E86F6F",
-    "coral_dark": "#C64B4B",
-    "mustard": "#F1CA54",
-    "mustard_dark": "#9E7311",
-    "royal": "#4B5AE4",
-    "royal_dark": "#2F3CBC",
-    "mint": "#84CFAF",
-    "mint_dark": "#23664C",
-    "charcoal": "#1A1D23",
-    "charcoal_card": "#262B34",
-    "ink": "#17191E",
-    "muted": "#5A5D66",
-    "line": "#D8D1C2",
-    "gold": "#E5BE54",
-    "gold_deep": "#A87C18",
-    "grid_ink": "#27346E",
-}
+ALL_THEMES: dict[str, dict[str, Any]] = json.loads(PALETTES_PATH.read_text(encoding="utf-8"))
+DEFAULT_THEME_ID = "forest-passport"
+C: dict[str, str] = dict(ALL_THEMES[DEFAULT_THEME_ID]["svg"])
+
+
+def apply_svg_theme(theme_id: str | None) -> tuple[str, str]:
+    tid = theme_id if theme_id in ALL_THEMES else DEFAULT_THEME_ID
+    info = ALL_THEMES[tid]
+    C.clear()
+    C.update(info["svg"])
+    return tid, str(info["name"])
 
 EASE = 'calcMode="spline" keyTimes="0;1" keySplines="0.42 0 0.58 1"'
 POP_EASE = 'calcMode="spline" keyTimes="0;0.72;1" keySplines="0.28 0 0.35 1;0.5 0 0.5 1"'
@@ -1218,7 +1201,8 @@ def scale_times(svg_text: str, k: float) -> str:
     return svg_text
 
 
-def build_all(sb: dict, img_map: dict[str, str], speed: float = 1.0) -> tuple[str, str, dict]:
+def build_all(sb: dict, img_map: dict[str, str], speed: float = 1.0, theme_id: str | None = None) -> tuple[str, str, dict]:
+    resolved_tid, theme_name = apply_svg_theme(theme_id or sb.get("meta", {}).get("theme"))
     builders = [
         screen_0_cover,
         screen_1_opening,
@@ -1298,6 +1282,8 @@ def build_all(sb: dict, img_map: dict[str, str], speed: float = 1.0) -> tuple[st
         "footer_reveal_at": round(footer_reveal_at_raw * speed, 2),
         "total_duration": total_dur,
         "speed": speed,
+        "theme": resolved_tid,
+        "theme_name": theme_name,
     }
     return long_svg, article_html, meta
 
@@ -1310,6 +1296,7 @@ def render_preview_html(
     local_article_html: str,
     has_local_images: bool,
     total_dur: float,
+    theme_name: str = "",
 ) -> str:
     safe_copy = copy_article_html.replace("</template", "<\\/template")
     safe_local = local_article_html.replace("</template", "<\\/template")
@@ -1420,7 +1407,7 @@ def render_preview_html(
     <div class="phone">
       <div class="phone-head">
         <h1>{escape(title)}</h1>
-        <div class="meta">{escape(author)} · 动态 SVG 预览（约 {total_dur:.0f} 秒）</div>
+        <div class="meta">{escape(author)} · {escape(theme_name)} · 动态 SVG 预览（约 {total_dur:.0f} 秒）</div>
       </div>
       <div id="art"></div>
       <div class="phone-foot">预览结束 · 打开后自动按时间轴生长</div>
@@ -1687,14 +1674,26 @@ def resolve_local_assets(sb: dict, out_dir: Path, assets_dir: Path | None) -> di
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="生成微信公众号渐进式动态 SVG 年度复盘长图（本地预览 + 一键复制排版）")
-    ap.add_argument("review_json", help="review.json 路径")
-    ap.add_argument("--out", required=True, help="输出目录（将生成 preview.html / article-copy.html / article.html / long.svg 等）")
+    ap.add_argument("review_json", nargs="?", help="review.json 路径")
+    ap.add_argument("--out", help="输出目录（将生成 preview.html / article-copy.html / article.html / long.svg 等）")
     ap.add_argument("--assets-dir", help="用户本地配图目录（可选）")
+    ap.add_argument("--theme", choices=list(ALL_THEMES.keys()), help="覆盖 review.json 中的配色主题")
+    ap.add_argument("--list-themes", action="store_true", help="列出全部内置配色主题并退出")
     ap.add_argument("--speed", type=float, default=1.0, help="动画时间轴缩放（>1 变慢，<1 变快）")
     ap.add_argument("--serve", action="store_true", help="生成后启动本地 HTTP 预览服务（推荐，避免 file:// 剪贴板限制）")
     ap.add_argument("--port", type=int, default=8765, help="本地预览服务端口（默认 8765）")
     ap.add_argument("--open", action="store_true", help="生成或启动服务后自动在浏览器打开 preview.html")
     args = ap.parse_args()
+
+    if args.list_themes:
+        print("内置配色主题列表：")
+        for tid, info in ALL_THEMES.items():
+            mark = "（默认）" if tid == DEFAULT_THEME_ID else ""
+            print(f"  - {tid:<16} {info['name']}{mark} — {info['desc']}")
+        return 0
+
+    if not args.review_json or not args.out:
+        ap.error("请同时提供 review_json 和 --out 参数（或使用 --list-themes 查看配色）")
 
     json_path = Path(args.review_json).expanduser().resolve()
     out_dir = Path(args.out).expanduser().resolve()
@@ -1722,8 +1721,8 @@ def main() -> int:
             sections_md.append(f"## {sec_key}\n\n" + "\n".join(f"- {x}" for x in items))
     (out_dir / "storyboard_text.md").write_text("\n\n".join(sections_md) + "\n", encoding="utf-8")
 
-    long_svg, article_html, meta = build_all(sb, img_map, speed=args.speed)
-    _, copy_article_html, _ = build_all(sb, pure_img_map, speed=args.speed)
+    long_svg, article_html, meta = build_all(sb, img_map, speed=args.speed, theme_id=args.theme)
+    _, copy_article_html, _ = build_all(sb, pure_img_map, speed=args.speed, theme_id=args.theme)
     (out_dir / "long.svg").write_text(long_svg, encoding="utf-8")
     (out_dir / "article.html").write_text(article_html, encoding="utf-8")
     (out_dir / "article-copy.html").write_text(copy_article_html, encoding="utf-8")
@@ -1738,6 +1737,7 @@ def main() -> int:
             local_article_html=article_html,
             has_local_images=has_local_images,
             total_dur=meta["total_duration"],
+            theme_name=meta["theme_name"],
         ),
         encoding="utf-8",
     )
@@ -1747,6 +1747,7 @@ def main() -> int:
     print("[审计 2/2] 一键复制纯矢量版 article-copy.html")
     issues_copy = audit_wechat_svg(copy_article_html)
     print(f"已生成: {out_dir}")
+    print(f"配色主题: {meta['theme_name']} ({meta['theme']})")
     print(f"总屏数: {meta['num_screens']} | 总时长: {meta['total_duration']}s | 总尺寸: {meta['width']}x{meta['height']}")
     for s in meta["screens"]:
         print(f"  屏 {s['screen']}: start={s['start']:>5.2f}s  settle={s['settle']:>5.2f}s  end={s['end']:>5.2f}s")

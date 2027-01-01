@@ -76,6 +76,13 @@ def validate(data: dict[str, Any], assets_dir: Path | None = None) -> list[tuple
     if isinstance(title, str):
         check_len(issues, title, 32, "meta.title（公众号标题）", level="WARN")
 
+    theme = get_path(data, "meta.theme")
+    palettes_file = Path(__file__).resolve().parents[1] / "themes" / "palettes.json"
+    if theme and palettes_file.exists():
+        valid_themes = list(json.loads(palettes_file.read_text(encoding="utf-8")).keys())
+        if theme not in valid_themes:
+            issues.append(("ERROR", f"meta.theme '{theme}' 不在支持列表内，可选: {', '.join(valid_themes)}"))
+
     # 关键槽位数量校验
     exact_counts = [
         ("opening.stamps", 12, "ERROR"),

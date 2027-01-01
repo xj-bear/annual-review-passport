@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Home,
   Leaf,
+  Palette,
   Share2,
   Sun,
   Volume2,
@@ -26,8 +27,10 @@ interface FloatingControlsProps {
   mobileSlides?: MobileSlideMeta[];
   shadowEnabled: boolean;
   sfxEnabled: boolean;
+  themeName: string;
   onToggleShadow: () => void;
   onToggleSfx: () => void;
+  onCycleTheme: () => void;
   onOpenArticle: () => void;
   onOpenShare: () => void;
   onPrev: () => void;
@@ -46,8 +49,10 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
   mobileSlides = [],
   shadowEnabled,
   sfxEnabled,
+  themeName,
   onToggleShadow,
   onToggleSfx,
+  onCycleTheme,
   onOpenArticle,
   onOpenShare,
   onPrev,
@@ -114,6 +119,17 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
           >
             <BookOpen size={14} />
             {!isMobile && <span>原文</span>}
+          </button>
+
+          <button
+            type="button"
+            className="fab-circle"
+            onClick={onCycleTheme}
+            title={`切换配色（当前：${themeName}）`}
+            aria-label={`切换配色（当前：${themeName}）`}
+            style={{ width: 38, height: 38, flexShrink: 0 }}
+          >
+            <Palette size={15} />
           </button>
 
           <button

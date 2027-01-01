@@ -12,7 +12,7 @@
 
 | 顶层键 | 对应内容 | 关键数量要求 |
 |---|---|---|
-| `meta` | 作者信息、年份、标题、微信摘要、一句话总结、主页链接 | `meta.digest` **≤ 54 字（硬上限）** |
+| `meta` | 作者信息、年份、标题、微信摘要、一句话总结、主页链接、配色 `theme` | `meta.digest` **≤ 54 字（硬上限）**；`meta.theme` 可选：`forest-passport` / `warm-journal` / `midnight-studio` / `editorial-mono` |
 | `assets` | 全部图片路径（个人照片/二维码/贴纸均可选） | 留空自动降级为手帐矢量卡片 |
 | `cover` | 封面烫银标题、副标题、侧边探头标签、边缘穿孔代号 | `titleLines` 固定 2 行 |
 | `opening` | 01 故事开场：3 张身份卡 + MRZ 码 + 12 枚印章 | `stamps` 固定 **12 项** |

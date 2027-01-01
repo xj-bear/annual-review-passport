@@ -1,7 +1,8 @@
 :root {
   /* Cutting mat & environment */
-  --mat-bg-center: #467355;
-  --mat-bg-edge: #294935;
+  --mat-bg-center: #477256;
+  --mat-bg-mid: #3a6148;
+  --mat-bg-edge: #294634;
   --mat-line: rgba(235, 245, 236, 0.24);
   --mat-line-soft: rgba(235, 245, 236, 0.11);
 
@@ -9,6 +10,9 @@
   --navy-leather: #27346e;
   --navy-leather-dark: #19224d;
   --navy-leather-edge: #35458b;
+  --leather-start: #324388;
+  --leather-mid: #243068;
+  --leather-end: #1b2450;
   --foil-silver: #dbe3f0;
 
   /* Spread paper palette */

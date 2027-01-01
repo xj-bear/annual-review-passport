@@ -23,15 +23,57 @@
 3. **统一数据源（`review.json`）**
    - 一份 JSON 同时驱动网页与公众号长图，改一次文案双端同步更新
 
-## 快速安装为 Agent Skill
+## 4 套内置配色主题（双端同源）
+
+配色定义统一维护在 `themes/palettes.json`，**互动网页**与**公众号动态 SVG** 同步切换，网页端右上角还提供调色盘按钮支持实时预览换色：
+
+| 主题 ID | 名称 | 视觉气质 | 适用复盘类型 |
+|---|---|---|---|
+| `forest-passport` | 经典墨绿手帐（默认） | 墨绿切割垫 + 藏青皮革 + 撞色纸页 | 职场 / AI / 工具流复盘 |
+| `warm-journal` | 暖杏纸感 | 胡桃木桌面 + 酒红布纹 + 暖杏纸张 | 生活 / 读书 / 成长随笔 |
+| `midnight-studio` | 午夜靛蓝 | 深海靛蓝底垫 + 曜夜封面 + 青蓝对比 | 工程师 / 独立开发者 / 产品 |
+| `editorial-mono` | 极简黑白红 | 炭灰印刷台 + 哑光黑封面 + 朱砂红 | 设计师 / 写作者 / 极简杂志风 |
+
+在 `review.json` 的 `meta.theme` 中填入对应 ID，或在生成公众号长图时传入 `--theme <id>`（运行 `python3 scripts/build_wechat_svg.py --list-themes` 可查看全部选项）。
+
+## 跨平台安装（支持所有主流 Agent）
+
+本 Skill 遵循通用的 `SKILL.md` 开放规范，不绑定单一平台：
+
+### 方式 1：通用 CLI 一键安装（推荐）
 
 ```bash
-git clone https://github.com/xj-bear/annual-review-passport.git ~/.gemini/config/skills/annual-review-passport
+npx skills add xj-bear/annual-review-passport
 ```
 
-或复制到其他支持 `SKILL.md` 的 Agent 目录：
-- **Antigravity**：`~/.gemini/config/skills/annual-review-passport` 或工作区 `.agents/skills/annual-review-passport`
-- **Claude Code / Codex 等工具**：放到对应的 `skills/annual-review-passport` 目录
+### 方式 2：使用内置零依赖安装脚本
+
+先克隆仓库后执行 `scripts/install_skill.py`（支持用户全局或单项目安装、复制或软链）：
+
+```bash
+git clone https://github.com/xj-bear/annual-review-passport.git
+cd annual-review-passport
+
+# 安装到通用开放目录 ~/.agents/skills/
+python3 scripts/install_skill.py --target agents
+
+# 一键安装到全部主流 Agent 全局目录
+python3 scripts/install_skill.py --target all
+
+# 或指定单个平台（claude / codex / cursor / windsurf / antigravity / agents）
+python3 scripts/install_skill.py --target claude
+```
+
+### 方式 3：各平台目录对照表
+
+| Agent 平台 | 用户全局目录 | 项目级目录 |
+|---|---|---|
+| 通用开放标准 | `~/.agents/skills/annual-review-passport` | `.agents/skills/annual-review-passport` |
+| Claude Code | `~/.claude/skills/annual-review-passport` | `.claude/skills/annual-review-passport` |
+| OpenAI Codex | `~/.codex/skills/annual-review-passport` | `.codex/skills/annual-review-passport` |
+| Cursor | `~/.cursor/skills/annual-review-passport` | `.cursor/skills/annual-review-passport` |
+| Windsurf | `~/.codeium/windsurf/skills/annual-review-passport` | `.windsurf/skills/annual-review-passport` |
+| Antigravity / Gemini | `~/.gemini/config/skills/annual-review-passport` | `.agents/skills/annual-review-passport` |
 
 安装后直接对 AI 说：
 
@@ -75,10 +117,13 @@ annual-review-passport/
 │   ├── wechat-svg-rules.md  # 微信公众号 SVG 合规白名单
 │   └── deploy-roadmap.md    # 本地交付与 Cloudflare Pages 发布规划
 ├── scripts/
+│   ├── install_skill.py     # 跨平台 Agent 一键安装脚本
 │   ├── init_project.py      # 初始化用户独立工作目录
 │   ├── validate_review.py   # 校验数据 + 导出事实确认清单
 │   ├── generate_web_data.py # 生成网页 reviewData.ts + 同步本地图片
-│   └── build_wechat_svg.py  # 生成公众号动态 SVG 长图 + 合规审计
+│   └── build_wechat_svg.py  # 生成公众号动态 SVG 长图 + 合规审计 + 预览台
+├── themes/
+│   └── palettes.json        # 4 套双端同源配色主题定义
 └── templates/
     └── web-passport/        # 去个人化、无配音的 React + Vite 互动护照模板
 ```
@@ -86,8 +131,8 @@ annual-review-passport/
 ## Roadmap
 
 - [x] **Phase 1**：双端模板 Skill 化（访谈 / 文章导入 → `review.json` → 互动护照网页 + 公众号预览与一键复制排版台，纯矢量 0 裂图）
-- [ ] **Phase 2（后续可选升级）**：集成 Cloudflare Pages 一键发布流程（自动部署并回填公众号「阅读原文」链接）
-- [ ] **Phase 3**：多套主题配色预设（墨绿复古 / 暖杏纸感 / 极简黑白）
+- [x] **Phase 2**：通用 Agent 跨平台安装支持 + 4 套双端同步配色主题预设（网页端支持实时换色）
+- [ ] **Phase 3（后续可选升级）**：集成 Cloudflare Pages 一键发布流程（自动部署并回填公众号「阅读原文」链接）
 
 ## 致谢
 

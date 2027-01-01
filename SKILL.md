@@ -33,6 +33,7 @@ description: >-
    - **模式 B（文章导入）**：已经有年终总结文章、周报合集或零散笔记 → 直接粘贴或提供路径，提取后一次性补齐缺口 → 先读 [interview-guide.md](./references/interview-guide.md)
 2. **素材与选项**：
    - 昵称 / 英文代号 / 复盘年份（如 2026 → 2027）；
+   - **配色主题**（默认 `forest-passport`，可选 `warm-journal` 暖杏纸感 / `midnight-studio` 午夜靛蓝 / `editorial-mono` 极简黑白红；网页端右上角也支持实时切换预览）；
    - 是否需要第 8 页 / 第 7 屏「个人档案 / 账号 / 书单墙」（不需要可设 `archive.enabled: false`）；
    - 配图偏好：**零门槛纯文字+内置手帐贴纸** / **提供 1–4 张个人照片** / **用生图工具生成手帐风插画**。
 
@@ -76,6 +77,7 @@ python3 <skill_dir>/scripts/build_wechat_svg.py <target_dir>/review.json --out <
 ```
 
 可选参数：
+- `--theme <id>`：覆盖 `review.json` 的 `meta.theme` 配色（运行 `--list-themes` 查看全部 4 套配色）。
 - `--speed 1.15`：整体放慢 15%（`0.85` 为加快 15%）。
 - `--port 8765`：指定本地预览服务端口（默认 `8765`；加 `--serve` 可避免双击 `file://` 导致的浏览器剪贴板限制）。
 

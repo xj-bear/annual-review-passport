@@ -16,7 +16,8 @@ export const REVIEW_DATA: ReviewData = {
     "brandName": "林墨笔记",
     "homeUrl": "",
     "homeLabel": "个人主页",
-    "sourceUrl": ""
+    "sourceUrl": "",
+    "theme": "forest-passport"
   },
   "assets": {
     "portraitPhoto": "",

@@ -1,7 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { REVIEW_DATA } from '../../data/reviewData';
+import type { ThemePalette } from '../../data/themes';
 
-export const CuttingMatCanvas: React.FC = () => {
+interface CuttingMatCanvasProps {
+  theme: ThemePalette;
+}
+
+export const CuttingMatCanvas: React.FC<CuttingMatCanvasProps> = ({ theme }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -22,9 +27,9 @@ export const CuttingMatCanvas: React.FC = () => {
 
       // Gentle matte green cutting mat base (no harsh center hotspot)
       const grad = ctx.createRadialGradient(w * 0.5, h * 0.48, Math.min(w, h) * 0.12, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
-      grad.addColorStop(0, '#477256');
-      grad.addColorStop(0.58, '#3a6148');
-      grad.addColorStop(1, '#294634');
+      grad.addColorStop(0, theme.matCenter);
+      grad.addColorStop(0.58, theme.matMid);
+      grad.addColorStop(1, theme.matEdge);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
@@ -172,7 +177,7 @@ export const CuttingMatCanvas: React.FC = () => {
     draw();
     window.addEventListener('resize', draw);
     return () => window.removeEventListener('resize', draw);
-  }, []);
+  }, [theme]);
 
   return <canvas ref={canvasRef} className="stage-canvas-layer z-mat" aria-hidden="true" />;
 };

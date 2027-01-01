@@ -11,7 +11,8 @@ import { FloatingControls } from './components/overlay/FloatingControls';
 import { ShareModal } from './components/overlay/ShareModal';
 import { FullArticleDrawer } from './components/overlay/FullArticleDrawer';
 import { pageTurnSfx } from './audio/pageTurnSfx';
-import { TOTAL_PAGES } from './data/reviewData';
+import { REVIEW_DATA, TOTAL_PAGES } from './data/reviewData';
+import { applyThemeCssVars, resolveTheme, THEMES, type ThemeId } from './data/themes';
 
 const LAST_PAGE = TOTAL_PAGES - 1;
 
@@ -41,6 +42,7 @@ export const App: React.FC = () => {
   const [wingOpen, setWingOpen] = useState<boolean>(false);
   const [shadowEnabled, setShadowEnabled] = useState<boolean>(true);
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(true);
+  const [themeId, setThemeId] = useState<ThemeId>(() => resolveTheme(REVIEW_DATA.meta.theme).id);
   const [shareOpen, setShareOpen] = useState<boolean>(false);
   const [articleOpen, setArticleOpen] = useState<boolean>(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -55,6 +57,12 @@ export const App: React.FC = () => {
   useEffect(() => {
     wingOpenRef.current = wingOpen;
   }, [wingOpen]);
+
+  const activeTheme = resolveTheme(themeId);
+
+  useEffect(() => {
+    applyThemeCssVars(activeTheme);
+  }, [activeTheme]);
 
   useEffect(() => {
     pageTurnSfx.setEnabled(sfxEnabled);
@@ -205,6 +213,13 @@ export const App: React.FC = () => {
     });
   }, [notify]);
 
+  const handleCycleTheme = useCallback(() => {
+    const idx = THEMES.findIndex((t) => t.id === themeId);
+    const next = THEMES[(idx + 1) % THEMES.length];
+    setThemeId(next.id);
+    notify(`已切换配色：${next.name}`);
+  }, [themeId, notify]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (shareOpen || articleOpen) {
@@ -269,7 +284,7 @@ export const App: React.FC = () => {
 
   return (
     <main className="passport-stage-shell" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-      <CuttingMatCanvas />
+      <CuttingMatCanvas theme={activeTheme} />
 
       {isMobile ? (
         <MobilePassportView
@@ -305,8 +320,10 @@ export const App: React.FC = () => {
         mobileSlides={MOBILE_SLIDES}
         shadowEnabled={shadowEnabled}
         sfxEnabled={sfxEnabled}
+        themeName={activeTheme.name}
         onToggleShadow={() => setShadowEnabled((v) => !v)}
         onToggleSfx={handleToggleSfx}
+        onCycleTheme={handleCycleTheme}
         onOpenArticle={() => setArticleOpen(true)}
         onOpenShare={() => setShareOpen(true)}
         onPrev={goPrev}
@@ -316,7 +333,7 @@ export const App: React.FC = () => {
         onGoCover={() => (isMobile ? goToMobileSlide(0) : goToPage(0))}
       />
 
-      <ShareModal open={shareOpen} currentPage={currentPage} captureRef={bookCaptureRef} onClose={() => setShareOpen(false)} onNotify={notify} />
+      <ShareModal open={shareOpen} currentPage={currentPage} matColor={activeTheme.matMid} captureRef={bookCaptureRef} onClose={() => setShareOpen(false)} onNotify={notify} />
       <FullArticleDrawer open={articleOpen} onClose={() => setArticleOpen(false)} onNotify={notify} />
       {toast && <div className="toast-pill">{toast}</div>}
     </main>

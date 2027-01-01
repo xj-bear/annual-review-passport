@@ -124,7 +124,7 @@ body,
   background: var(--navy-leather);
   padding: 5px 6px 6px;
   box-shadow:
-    0 4px 0 #182047,
+    0 4px 0 var(--navy-leather-dark),
     0 24px 48px rgba(10, 20, 14, 0.48),
     0 6px 14px rgba(10, 20, 14, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -370,7 +370,7 @@ body,
   border-radius: 12px 18px 18px 12px;
   background:
     radial-gradient(ellipse at 26% 18%, rgba(110, 134, 224, 0.26) 0%, transparent 55%),
-    linear-gradient(145deg, #324388 0%, #243068 48%, #1b2450 100%);
+    linear-gradient(145deg, var(--leather-start) 0%, var(--leather-mid) 48%, var(--leather-end) 100%);
   box-shadow:
     2.5px 0 0 rgba(220, 214, 200, 0.55),
     4.5px 2px 0 #171f45,
@@ -387,7 +387,7 @@ body,
   border-radius: 18px 12px 12px 18px;
   background:
     radial-gradient(ellipse at 74% 22%, rgba(110, 134, 224, 0.22) 0%, transparent 55%),
-    linear-gradient(215deg, #324388 0%, #243068 48%, #1b2450 100%);
+    linear-gradient(215deg, var(--leather-start) 0%, var(--leather-mid) 48%, var(--leather-end) 100%);
   box-shadow:
     -3px 2px 0 #171f45,
     0 4px 0 #171f45,

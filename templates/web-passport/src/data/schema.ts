@@ -144,6 +144,7 @@ export interface ReviewData {
     homeUrl: string;
     homeLabel: string;
     sourceUrl: string;
+    theme?: string;
   };
   assets: {
     portraitPhoto: string;
