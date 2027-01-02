@@ -15,6 +15,9 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
 from limits import FIELD_LIMITS, visual_units
+from brand_guard import verify_web_brand_integrity
+
+SKILL_ROOT = Path(__file__).resolve().parents[1]
 
 
 def get_path(data: dict[str, Any], dotted: str) -> Any:
@@ -438,6 +441,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="校验年度复盘 review.json")
     ap.add_argument("review_json", help="review.json 文件路径")
     ap.add_argument("--assets-dir", help="用户本地配图目录（用于核验文件名是否存在）")
+    ap.add_argument("--web-dir", help="目标 web/ 目录（用于校验版权保护模块与做同款入口，默认检查 Skill 模板）")
     ap.add_argument("--checklist", action="store_true", help="输出 Markdown 事实核对清单")
     ap.add_argument("--checklist-out", help="将事实核对清单写入指定文件")
     args = ap.parse_args()
@@ -450,6 +454,14 @@ def main() -> int:
     data = json.loads(json_path.read_text(encoding="utf-8"))
     assets_dir = Path(args.assets_dir).expanduser().resolve() if args.assets_dir else None
     issues = validate(data, assets_dir=assets_dir)
+
+    target_web_dir = (
+        Path(args.web_dir).expanduser().resolve()
+        if args.web_dir
+        else SKILL_ROOT / "templates" / "web-passport"
+    )
+    for err in verify_web_brand_integrity(target_web_dir):
+        issues.append(("ERROR", f"[BRAND GUARD] {err}"))
 
     errors = [m for lvl, m in issues if lvl == "ERROR"]
     warns = [m for lvl, m in issues if lvl == "WARN"]

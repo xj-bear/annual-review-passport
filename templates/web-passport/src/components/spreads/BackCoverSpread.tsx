@@ -10,12 +10,14 @@ import {
   X,
 } from 'lucide-react';
 import { REVIEW_DATA } from '../../data/reviewData';
+import { AUTHOR_CREDIT_TEXT, AUTHOR_SITE_URL } from '../../data/brandProtection';
 import { BlessingLotDrawer } from '../book/BlessingLotDrawer';
 
 interface BackCoverSpreadProps {
   onRestart: () => void;
   onOpenArticle: () => void;
   onOpenShare: () => void;
+  onOpenMakeSame: () => void;
   skipPosterEntrance?: boolean;
 }
 
@@ -75,6 +77,7 @@ export const BackCoverSpread: React.FC<BackCoverSpreadProps> = ({
   onRestart,
   onOpenArticle,
   onOpenShare,
+  onOpenMakeSame,
   skipPosterEntrance = false,
 }) => {
   const { meta, backCover } = REVIEW_DATA;
@@ -153,6 +156,38 @@ export const BackCoverSpread: React.FC<BackCoverSpreadProps> = ({
         >
           <Download size={12} /> 二维码分享
         </button>
+      </div>
+      <button
+        type="button"
+        data-brand-guard="make-same-backcover"
+        onClick={onOpenMakeSame}
+        style={{
+          width: '100%',
+          height: 34,
+          borderRadius: 6,
+          border: '1px solid rgba(35,102,76,0.34)',
+          background: 'rgba(35,102,76,0.09)',
+          color: '#1d5640',
+          fontSize: 11.8,
+          fontWeight: 700,
+          cursor: 'pointer',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 5,
+        }}
+      >
+        <Sparkles size={12} color="#23664C" /> 我也要做同款 / 1v1 定制
+      </button>
+      <div style={{ textAlign: 'center', marginTop: -2 }}>
+        <a
+          href={AUTHOR_SITE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: '#7a7e88', textDecoration: 'none', letterSpacing: '0.05em' }}
+        >
+          {AUTHOR_CREDIT_TEXT}
+        </a>
       </div>
     </div>
   );

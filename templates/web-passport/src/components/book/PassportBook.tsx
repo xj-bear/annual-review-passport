@@ -22,6 +22,7 @@ interface PassportBookProps {
   onGoToPage: (page: number) => void;
   onOpenArticle: () => void;
   onOpenShare: () => void;
+  onOpenMakeSame: () => void;
 }
 
 type TransitionKind =
@@ -160,6 +161,7 @@ export const PassportBook: React.FC<PassportBookProps> = ({
   onGoToPage,
   onOpenArticle,
   onOpenShare,
+  onOpenMakeSame,
 }) => {
   const [scale, setScale] = useState(1);
   const [settledToken, setSettledToken] = useState<number>(flipToken);
@@ -219,6 +221,7 @@ export const PassportBook: React.FC<PassportBookProps> = ({
             onRestart={() => onGoToPage(0)}
             onOpenArticle={onOpenArticle}
             onOpenShare={onOpenShare}
+            onOpenMakeSame={onOpenMakeSame}
             skipPosterEntrance={lastTransitionKind === 'back-close' || lastTransitionKind === 'front-to-back'}
           />
         </div>

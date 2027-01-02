@@ -11,6 +11,7 @@ import { ExitSummarySpread } from '../spreads/ExitSummarySpread';
 import { WechatArchiveSpread } from '../spreads/WechatArchiveSpread';
 import { BlessingLotDrawer } from './BlessingLotDrawer';
 import { REVIEW_DATA } from '../../data/reviewData';
+import { AUTHOR_CREDIT_TEXT, AUTHOR_SITE_URL } from '../../data/brandProtection';
 
 export interface MobileSlideMeta {
   index: number;
@@ -76,6 +77,7 @@ interface MobilePassportViewProps {
   onGoToSlide: (idx: number) => void;
   onOpenArticle: () => void;
   onOpenShare: () => void;
+  onOpenMakeSame: () => void;
 }
 
 const MobileFlapCard: React.FC = () => {
@@ -201,9 +203,10 @@ const MobilePosterCard: React.FC<{
   onRestart: () => void;
   onOpenArticle: () => void;
   onOpenShare: () => void;
+  onOpenMakeSame: () => void;
   onOpenBlessingSlide?: () => void;
   isPreview?: boolean;
-}> = ({ onRestart, onOpenArticle, onOpenShare, onOpenBlessingSlide, isPreview = false }) => {
+}> = ({ onRestart, onOpenArticle, onOpenShare, onOpenMakeSame, onOpenBlessingSlide, isPreview = false }) => {
   const { meta, backCover } = REVIEW_DATA;
   const hasVideo = Boolean(backCover.videoUrl);
 
@@ -283,6 +286,24 @@ const MobilePosterCard: React.FC<{
           <button type="button" onClick={onOpenShare} style={{ flex: 1, height: 34, borderRadius: 8, border: '1px solid rgba(23,25,30,0.2)', background: 'transparent', color: '#17191e', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <Download size={12} /> 二维码分享
           </button>
+        </div>
+        <button
+          type="button"
+          data-brand-guard="make-same-mobile"
+          onClick={onOpenMakeSame}
+          style={{ width: '100%', height: 34, borderRadius: 8, border: '1px solid rgba(35,102,76,0.34)', background: 'rgba(35,102,76,0.09)', color: '#1d5640', fontSize: 11.6, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}
+        >
+          <Sparkles size={12} color="#23664C" /> 我也要做同款 / 1v1 定制
+        </button>
+        <div style={{ textAlign: 'center', marginTop: -2 }}>
+          <a
+            href={AUTHOR_SITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ fontFamily: 'var(--font-mono)', fontSize: 9.2, color: '#7a7e88', textDecoration: 'none', letterSpacing: '0.05em' }}
+          >
+            {AUTHOR_CREDIT_TEXT}
+          </a>
         </div>
       </div>
     </div>
@@ -374,6 +395,7 @@ export const MobilePassportView: React.FC<MobilePassportViewProps> = ({
   onGoToSlide,
   onOpenArticle,
   onOpenShare,
+  onOpenMakeSame,
 }) => {
   const [scale, setScale] = useState(0.82);
   const [dragDx, setDragDx] = useState(0);
@@ -514,6 +536,7 @@ export const MobilePassportView: React.FC<MobilePassportViewProps> = ({
               onRestart={interactive ? () => onGoToSlide(0) : NOOP}
               onOpenArticle={interactive ? onOpenArticle : NOOP}
               onOpenShare={interactive ? onOpenShare : NOOP}
+              onOpenMakeSame={interactive ? onOpenMakeSame : NOOP}
               onOpenBlessingSlide={interactive && HAS_BACK_VIDEO ? () => onGoToSlide(19) : undefined}
               isPreview={!interactive}
             />
@@ -528,7 +551,7 @@ export const MobilePassportView: React.FC<MobilePassportViewProps> = ({
           );
       }
     },
-    [onGoToSlide, onOpenArticle, onOpenShare, renderHalf]
+    [onGoToSlide, onOpenArticle, onOpenMakeSame, onOpenShare, renderHalf]
   );
 
   const renderCardFrame = (

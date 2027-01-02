@@ -9,11 +9,13 @@ import {
   Home,
   Palette,
   Share2,
+  Sparkles,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
 import { PAGE_METAS, REVIEW_DATA, TOTAL_PAGES } from '../../data/reviewData';
+import { AUTHOR_CREDIT_TEXT, AUTHOR_SITE_URL } from '../../data/brandProtection';
 import type { MobileSlideMeta } from '../book/MobilePassportView';
 
 interface FloatingControlsProps {
@@ -31,6 +33,7 @@ interface FloatingControlsProps {
   onCycleTheme: () => void;
   onOpenArticle: () => void;
   onOpenShare: () => void;
+  onOpenMakeSame: () => void;
   onPrev: () => void;
   onNext: () => void;
   onJump: (page: number) => void;
@@ -51,6 +54,7 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
   onCycleTheme,
   onOpenArticle,
   onOpenShare,
+  onOpenMakeSame,
   onPrev,
   onNext,
   onJump,
@@ -94,6 +98,18 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
         )}
 
         <div className="top-nav-right">
+          <button
+            type="button"
+            className="fab-pill top-nav-compact is-make-same-pill"
+            data-brand-guard="make-same-trigger"
+            onClick={onOpenMakeSame}
+            aria-label="我也要做同款"
+            title="获取开源模板或 1v1 付费定制，做一份你的年度复盘"
+          >
+            <Sparkles size={isMobile ? 12 : 13} color="#F1CA54" />
+            <span>{isMobile ? '同款' : '我也要做同款'}</span>
+          </button>
+
           {((isMobile && mobileSlideIndex > 0) || (!isMobile && currentPage > 0)) && onGoCover && (
             <button
               type="button"
@@ -199,6 +215,17 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
               ))}
             </div>
           </nav>
+
+          <a
+            href={AUTHOR_SITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="author-credit-link floating-interactive"
+            data-brand-guard="author-credit"
+            title="Designed by 5678.fun"
+          >
+            {AUTHOR_CREDIT_TEXT}
+          </a>
         </>
       )}
 

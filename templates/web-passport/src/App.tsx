@@ -10,6 +10,8 @@ import {
 import { FloatingControls } from './components/overlay/FloatingControls';
 import { ShareModal } from './components/overlay/ShareModal';
 import { FullArticleDrawer } from './components/overlay/FullArticleDrawer';
+import { MakeSameModal } from './components/overlay/MakeSameModal';
+import { ContactQrModal } from './components/overlay/ContactQrModal';
 import { pageTurnSfx } from './audio/pageTurnSfx';
 import { REVIEW_DATA, TOTAL_PAGES } from './data/reviewData';
 import { applyThemeCssVars, resolveTheme, THEMES, type ThemeId } from './data/themes';
@@ -45,6 +47,8 @@ export const App: React.FC = () => {
   const [themeId, setThemeId] = useState<ThemeId>(() => resolveTheme(REVIEW_DATA.meta.theme).id);
   const [shareOpen, setShareOpen] = useState<boolean>(false);
   const [articleOpen, setArticleOpen] = useState<boolean>(false);
+  const [makeSameOpen, setMakeSameOpen] = useState<boolean>(false);
+  const [contactQrOpen, setContactQrOpen] = useState<boolean>(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const bookCaptureRef = useRef<HTMLDivElement | null>(null);
@@ -222,10 +226,12 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (shareOpen || articleOpen) {
+      if (shareOpen || articleOpen || makeSameOpen || contactQrOpen) {
         if (e.key === 'Escape') {
           setShareOpen(false);
           setArticleOpen(false);
+          setMakeSameOpen(false);
+          setContactQrOpen(false);
         }
         return;
       }
@@ -249,11 +255,11 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [shareOpen, articleOpen, isMobile, goNext, goPrev, goToPage, goToMobileSlide]);
+  }, [shareOpen, articleOpen, makeSameOpen, contactQrOpen, isMobile, goNext, goPrev, goToPage, goToMobileSlide]);
 
   useEffect(() => {
     const onWheel = (e: WheelEvent) => {
-      if (isMobile || shareOpen || articleOpen) return;
+      if (isMobile || shareOpen || articleOpen || makeSameOpen || contactQrOpen) return;
       const now = Date.now();
       if (now - wheelLockRef.current < 480) return;
       const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
@@ -264,15 +270,15 @@ export const App: React.FC = () => {
     };
     window.addEventListener('wheel', onWheel, { passive: true });
     return () => window.removeEventListener('wheel', onWheel);
-  }, [isMobile, shareOpen, articleOpen, goNext, goPrev]);
+  }, [isMobile, shareOpen, articleOpen, makeSameOpen, contactQrOpen, goNext, goPrev]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (isMobile || shareOpen || articleOpen) return;
+    if (isMobile || shareOpen || articleOpen || makeSameOpen || contactQrOpen) return;
     touchStartXRef.current = e.touches[0].clientX;
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (isMobile || shareOpen || articleOpen || touchStartXRef.current === null) return;
+    if (isMobile || shareOpen || articleOpen || makeSameOpen || contactQrOpen || touchStartXRef.current === null) return;
     const dx = e.changedTouches[0].clientX - touchStartXRef.current;
     touchStartXRef.current = null;
     if (Math.abs(dx) < 48) return;
@@ -294,6 +300,7 @@ export const App: React.FC = () => {
           onGoToSlide={goToMobileSlide}
           onOpenArticle={() => setArticleOpen(true)}
           onOpenShare={() => setShareOpen(true)}
+          onOpenMakeSame={() => setMakeSameOpen(true)}
         />
       ) : (
         <PassportBook
@@ -306,6 +313,7 @@ export const App: React.FC = () => {
           onGoToPage={goToPage}
           onOpenArticle={() => setArticleOpen(true)}
           onOpenShare={() => setShareOpen(true)}
+          onOpenMakeSame={() => setMakeSameOpen(true)}
         />
       )}
 
@@ -326,6 +334,7 @@ export const App: React.FC = () => {
         onCycleTheme={handleCycleTheme}
         onOpenArticle={() => setArticleOpen(true)}
         onOpenShare={() => setShareOpen(true)}
+        onOpenMakeSame={() => setMakeSameOpen(true)}
         onPrev={goPrev}
         onNext={goNext}
         onJump={goToPage}
@@ -335,6 +344,13 @@ export const App: React.FC = () => {
 
       <ShareModal open={shareOpen} currentPage={currentPage} matColor={activeTheme.matMid} captureRef={bookCaptureRef} onClose={() => setShareOpen(false)} onNotify={notify} />
       <FullArticleDrawer open={articleOpen} onClose={() => setArticleOpen(false)} onNotify={notify} />
+      <MakeSameModal
+        open={makeSameOpen}
+        onClose={() => setMakeSameOpen(false)}
+        onNotify={notify}
+        onOpenContactQr={() => setContactQrOpen(true)}
+      />
+      <ContactQrModal open={contactQrOpen} onClose={() => setContactQrOpen(false)} />
       {toast && <div className="toast-pill">{toast}</div>}
     </main>
   );
