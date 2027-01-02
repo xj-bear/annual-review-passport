@@ -2,12 +2,22 @@ import React, { useEffect } from 'react';
 import { MessageCircle, Sparkles, X } from 'lucide-react';
 import { AUTHOR_CUSTOM_QR_DATA_URI } from '../../data/templateMeta';
 
+// 模块加载即在内存中预解码内联二维码，保证弹窗首帧 0ms 清晰呈现
+let preloadedContactQrImg: HTMLImageElement | null = null;
+if (typeof window !== 'undefined') {
+  preloadedContactQrImg = new Image();
+  preloadedContactQrImg.decoding = 'sync';
+  preloadedContactQrImg.src = AUTHOR_CUSTOM_QR_DATA_URI;
+  preloadedContactQrImg.decode?.().catch(() => {});
+}
+
 interface ContactQrModalProps {
   open: boolean;
   onClose: () => void;
 }
 
 export const ContactQrModal: React.FC<ContactQrModalProps> = ({ open, onClose }) => {
+  void preloadedContactQrImg;
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -125,7 +135,8 @@ export const ContactQrModal: React.FC<ContactQrModalProps> = ({ open, onClose })
           <img
             src={AUTHOR_CUSTOM_QR_DATA_URI}
             alt="作者 1v1 定制微信二维码"
-            decoding="async"
+            loading="eager"
+            decoding="sync"
             draggable={false}
             style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', borderRadius: 6 }}
           />

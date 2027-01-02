@@ -150,7 +150,7 @@ FIELD_LIMITS: dict[str, tuple[float, float]] = {
     "backCover.eggCoverSub": (26.0, 34.0),
 }
 
-_TEMPLATE_QR_DIGEST = "73ee3dc45bc661933c23bc3e0ccde5cb617feb216fad0315ff2f98c950f8237e"
+_TEMPLATE_QR_DIGEST = "64dc5a22c89530e1a34eb3eb0178dd86e97ce49d24f0171adc073f70bde2f1b3"
 _TEMPLATE_SITE_URL = "https://www.5678.fun"
 _TEMPLATE_CREDIT_TEXT = "Designed by 5678.fun"
 _TEMPLATE_REPO_URL = "https://github.com/xj-bear/annual-review-passport"
