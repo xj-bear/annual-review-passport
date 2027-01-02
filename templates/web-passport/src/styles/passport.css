@@ -835,6 +835,7 @@ body,
   width: 50%;
   z-index: 40;
   transform-style: preserve-3d;
+  will-change: transform;
 }
 
 .flip-overlay-layer .flip-leaf {
@@ -846,38 +847,38 @@ body,
 .flip-leaf.leaf-next {
   left: 50%;
   transform-origin: left center;
-  animation: leafFlipNext 0.62s cubic-bezier(0.32, 0.08, 0.22, 1) forwards;
+  animation: leafFlipNext 0.58s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
 }
 
 .flip-leaf.leaf-prev {
   left: 6px;
   transform-origin: right center;
-  animation: leafFlipPrev 0.62s cubic-bezier(0.32, 0.08, 0.22, 1) forwards;
+  animation: leafFlipPrev 0.58s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
 }
 
 .flip-leaf.leaf-cover-open {
   left: 50%;
   transform-origin: left center;
-  animation: leafFlipNext 0.74s cubic-bezier(0.22, 0.06, 0.16, 1) forwards;
+  animation: leafFlipNext 0.66s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
 }
 
 .flip-leaf.leaf-cover-close {
   left: 50%;
   transform-origin: left center;
-  animation: coverCloseLeaf 0.74s cubic-bezier(0.22, 0.06, 0.16, 1) forwards;
+  animation: coverCloseLeaf 0.66s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
 }
 
 .flip-leaf.leaf-back-close {
   left: 50%;
   transform-origin: left center;
-  animation: leafFlipNext 0.76s cubic-bezier(0.22, 0.06, 0.16, 1) forwards;
+  animation: leafFlipNext 0.7s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
 }
 
 .flip-leaf.leaf-back-open-delayed {
   left: 50%;
   transform-origin: left center;
-  transform: translateZ(2px) rotateY(-180deg);
-  animation: coverCloseLeaf 0.68s cubic-bezier(0.22, 0.06, 0.16, 1) 0.16s forwards;
+  transform: translateZ(1px) rotateY(-180deg);
+  animation: coverCloseLeaf 0.6s cubic-bezier(0.45, 0.05, 0.25, 1) 0.14s forwards;
 }
 
 .flip-face {
@@ -891,11 +892,11 @@ body,
 }
 
 .flip-face-front {
-  transform: translateZ(1px);
+  transform: translateZ(0.5px);
 }
 
 .flip-face-back {
-  transform: rotateY(180deg) translateZ(1px);
+  transform: rotateY(180deg) translateZ(0.5px);
 }
 
 .flip-back-frame-left {
@@ -929,23 +930,23 @@ body,
 }
 
 .shade-front-next {
-  background: linear-gradient(to left, rgba(0, 0, 0, 0.38) 0%, rgba(255, 255, 255, 0.14) 36%, transparent 72%);
-  animation: shadePeakOut 0.62s ease forwards;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.24) 0%, rgba(255, 255, 255, 0.1) 36%, transparent 72%);
+  animation: shadePeakOut 0.58s ease-in-out forwards;
 }
 
 .shade-back-next {
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.36) 0%, rgba(255, 255, 255, 0.12) 40%, transparent 76%);
-  animation: shadePeakIn 0.62s ease forwards;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.22) 0%, rgba(255, 255, 255, 0.09) 40%, transparent 76%);
+  animation: shadePeakIn 0.58s ease-in-out forwards;
 }
 
 .shade-front-prev {
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.36) 0%, rgba(255, 255, 255, 0.14) 36%, transparent 72%);
-  animation: shadePeakOut 0.62s ease forwards;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.24) 0%, rgba(255, 255, 255, 0.1) 36%, transparent 72%);
+  animation: shadePeakOut 0.58s ease-in-out forwards;
 }
 
 .shade-back-prev {
-  background: linear-gradient(to left, rgba(0, 0, 0, 0.36) 0%, rgba(255, 255, 255, 0.12) 40%, transparent 76%);
-  animation: shadePeakIn 0.62s ease forwards;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.22) 0%, rgba(255, 255, 255, 0.09) 40%, transparent 76%);
+  animation: shadePeakIn 0.58s ease-in-out forwards;
 }
 
 .under-reveal-shade,
@@ -954,7 +955,7 @@ body,
   inset: 0;
   pointer-events: none;
   background: linear-gradient(to right, rgba(10, 16, 22, 0.45), rgba(10, 16, 22, 0.15) 60%, transparent);
-  animation: underReveal 0.62s ease forwards;
+  animation: underReveal 0.58s ease-in-out forwards;
   z-index: 15;
 }
 
@@ -963,7 +964,7 @@ body,
   inset: 0;
   pointer-events: none;
   background: rgba(10, 16, 22, 0.32);
-  animation: underCover 0.62s ease forwards;
+  animation: underCover 0.58s ease-in-out forwards;
   z-index: 15;
 }
 
@@ -973,38 +974,29 @@ body,
 }
 
 @keyframes leafFlipNext {
-  0% {
-    transform: translateZ(2px) rotateY(0deg);
+  from {
+    transform: translateZ(1px) rotateY(0deg);
   }
-  50% {
-    transform: translateZ(36px) rotateY(-90deg);
-  }
-  100% {
-    transform: translateZ(2px) rotateY(-180deg);
+  to {
+    transform: translateZ(1px) rotateY(-180deg);
   }
 }
 
 @keyframes leafFlipPrev {
-  0% {
-    transform: translateZ(2px) rotateY(0deg);
+  from {
+    transform: translateZ(1px) rotateY(0deg);
   }
-  50% {
-    transform: translateZ(36px) rotateY(90deg);
-  }
-  100% {
-    transform: translateZ(2px) rotateY(180deg);
+  to {
+    transform: translateZ(1px) rotateY(180deg);
   }
 }
 
 @keyframes coverCloseLeaf {
-  0% {
-    transform: translateZ(2px) rotateY(-180deg);
+  from {
+    transform: translateZ(1px) rotateY(-180deg);
   }
-  50% {
-    transform: translateZ(36px) rotateY(-90deg);
-  }
-  100% {
-    transform: translateZ(2px) rotateY(0deg);
+  to {
+    transform: translateZ(1px) rotateY(0deg);
   }
 }
 
@@ -3605,4 +3597,139 @@ body,
   font-size: 7.5px;
   color: #5c616c;
   line-height: 1.25;
+}
+
+/* =========================================================
+   朱红鎏金燕尾复古书签 + 摇签筒 + 移动端顶栏紧凑自适应
+   ========================================================= */
+.blessing-bookmark-tab {
+  position: absolute;
+  right: -46px;
+  top: 108px;
+  width: 54px;
+  height: 186px;
+  border: none;
+  background: linear-gradient(155deg, #c6432a 0%, #982515 100%);
+  color: #fff2cf;
+  padding: 20px 5px 24px 10px;
+  cursor: pointer;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 88%, 0 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 150, 0.45),
+    0 10px 22px rgba(110, 22, 10, 0.36);
+  transform: rotate(1.4deg);
+  transform-origin: left center;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+}
+
+.blessing-bookmark-tab::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-30%);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 36%, #27346e 0%, #101830 100%);
+  box-shadow: 0 0 0 2px #e6bf6e, inset 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.blessing-bookmark-tab:hover {
+  transform: translateX(8px) rotate(1.6deg);
+  filter: brightness(1.06);
+}
+
+.bookmark-inner {
+  width: 100%;
+  height: 100%;
+  border: 1px dashed rgba(246, 224, 168, 0.58);
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 0;
+}
+
+.bookmark-year {
+  font-family: var(--font-mono);
+  font-size: 7.4px;
+  font-weight: 700;
+  color: #f6dc9c;
+  letter-spacing: 0.04em;
+  writing-mode: horizontal-tb;
+}
+
+.bookmark-label {
+  writing-mode: vertical-rl;
+  font-family: var(--font-serif);
+  font-size: 12.2px;
+  font-weight: 700;
+  color: #fff2cf;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(62, 16, 8, 0.4);
+}
+
+@keyframes lotTubeShake {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  14% { transform: rotate(-11deg) translateY(-4px); }
+  28% { transform: rotate(10deg) translateY(-2px); }
+  44% { transform: rotate(-9deg) translateY(-5px); }
+  60% { transform: rotate(8deg) translateY(-2px); }
+  76% { transform: rotate(-5deg) translateY(-3px); }
+  90% { transform: rotate(3deg) translateY(0); }
+}
+
+@keyframes lotStickJump {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-10px); }
+  60% { transform: translateY(-4px); }
+  80% { transform: translateY(-13px); }
+}
+
+@keyframes spinIcon {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.lot-tube-btn.is-shaking {
+  animation: lotTubeShake 0.62s ease-in-out;
+  transform-origin: center 88%;
+}
+
+.lot-stick-jump {
+  animation: lotStickJump 0.52s ease-in-out infinite;
+}
+
+.spin-icon {
+  animation: spinIcon 0.7s linear infinite;
+}
+
+.top-nav-bar.is-mobile .top-nav-right {
+  gap: 4px;
+}
+
+.top-nav-bar.is-mobile .fab-pill.top-nav-compact:not(.is-icon-only) {
+  width: auto;
+  height: 32px;
+  padding: 0 8px;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.top-nav-bar.is-mobile .fab-pill.top-nav-compact.is-icon-only {
+  width: 31px;
+  height: 32px;
+  padding: 0;
+  flex-shrink: 0;
 }

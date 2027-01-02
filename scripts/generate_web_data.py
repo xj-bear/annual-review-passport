@@ -111,7 +111,24 @@ def main() -> int:
     index_html = web_dir / "index.html"
     if index_html.exists():
         raw_html = index_html.read_text(encoding="utf-8")
-        page_title = html.escape(data.get("meta", {}).get("title", "年度复盘手帐"))
+        meta = data.get("meta", {})
+        page_title = html.escape(str(meta.get("title") or "年度复盘手帐"), quote=True)
+        page_desc = html.escape(
+            str(meta.get("digest") or meta.get("oneLineSummary") or "互动 3D 翻页手帐护照年度复盘"),
+            quote=True,
+        )
+        share_asset = (
+            assets.get("portraitPhoto")
+            or assets.get("originPhoto")
+            or assets.get("isoArchive")
+            or "iso-archive.png"
+        )
+        if isinstance(share_asset, str) and share_asset.startswith(("http://", "https://", "/")):
+            share_img = share_asset
+        else:
+            share_img = f"/assets/{Path(str(share_asset)).name}"
+        share_img_esc = html.escape(share_img, quote=True)
+
         new_html = re.sub(
             r"<title>.*?</title>",
             f"<title>{page_title}</title>",
@@ -119,8 +136,23 @@ def main() -> int:
             count=1,
             flags=re.DOTALL,
         )
+        meta_replacements = [
+            (r'(<meta\s+name="description"\s+content=")[^"]*(")', rf'\g<1>{page_desc}\g<2>'),
+            (r'(<meta\s+itemprop="name"\s+content=")[^"]*(")', rf'\g<1>{page_title}\g<2>'),
+            (r'(<meta\s+itemprop="description"\s+content=")[^"]*(")', rf'\g<1>{page_desc}\g<2>'),
+            (r'(<meta\s+itemprop="image"\s+content=")[^"]*(")', rf'\g<1>{share_img_esc}\g<2>'),
+            (r'(<meta\s+property="og:title"\s+content=")[^"]*(")', rf'\g<1>{page_title}\g<2>'),
+            (r'(<meta\s+property="og:description"\s+content=")[^"]*(")', rf'\g<1>{page_desc}\g<2>'),
+            (r'(<meta\s+property="og:image"\s+content=")[^"]*(")', rf'\g<1>{share_img_esc}\g<2>'),
+            (r'(<meta\s+name="twitter:title"\s+content=")[^"]*(")', rf'\g<1>{page_title}\g<2>'),
+            (r'(<meta\s+name="twitter:description"\s+content=")[^"]*(")', rf'\g<1>{page_desc}\g<2>'),
+            (r'(<meta\s+name="twitter:image"\s+content=")[^"]*(")', rf'\g<1>{share_img_esc}\g<2>'),
+        ]
+        for pattern, repl in meta_replacements:
+            new_html = re.sub(pattern, repl, new_html, count=1)
+
         index_html.write_text(new_html, encoding="utf-8")
-        print(f"[OK] 已更新页面标题: {page_title}")
+        print(f"[OK] 已更新页面标题与 OG/QQ/飞书分享 Meta: {page_title}")
 
     return 0
 

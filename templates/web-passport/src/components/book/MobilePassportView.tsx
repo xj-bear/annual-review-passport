@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, Download, Film, RotateCcw, RefreshCw, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Download, RefreshCw, RotateCcw, Sparkles } from 'lucide-react';
 import { CoverSpread } from '../spreads/CoverSpread';
 import { ProfileStampsSpread } from '../spreads/ProfileStampsSpread';
 import { KnowledgeBaseSpread } from '../spreads/KnowledgeBaseSpread';
@@ -9,7 +9,7 @@ import { WritingRhythmSpread } from '../spreads/WritingRhythmSpread';
 import { PlaybookSpread } from '../spreads/PlaybookSpread';
 import { ExitSummarySpread } from '../spreads/ExitSummarySpread';
 import { WechatArchiveSpread } from '../spreads/WechatArchiveSpread';
-import { TapedNote } from './TapedNote';
+import { BlessingLotDrawer } from './BlessingLotDrawer';
 import { REVIEW_DATA } from '../../data/reviewData';
 
 export interface MobileSlideMeta {
@@ -35,8 +35,11 @@ export interface MobileSlideMeta {
     | 'p7-r'
     | 'p8-l'
     | 'p8-r'
-    | 'back';
+    | 'back'
+    | 'blessing';
 }
+
+const HAS_BACK_VIDEO = Boolean(REVIEW_DATA.backCover.videoUrl);
 
 export const MOBILE_SLIDES: MobileSlideMeta[] = [
   { index: 0, chapterPage: 0, title: `${REVIEW_DATA.meta.year} 封面`, kind: 'cover' },
@@ -57,47 +60,14 @@ export const MOBILE_SLIDES: MobileSlideMeta[] = [
   { index: 15, chapterPage: 7, title: REVIEW_DATA.summary.headlineLines.join(''), kind: 'p7-r' },
   { index: 16, chapterPage: 8, title: REVIEW_DATA.archive.chapterLabel, kind: 'p8-l' },
   { index: 17, chapterPage: 8, title: REVIEW_DATA.archive.cardName, kind: 'p8-r' },
-  { index: 18, chapterPage: 9, title: REVIEW_DATA.backCover.eggTabLabel, kind: 'back' },
+  { index: 18, chapterPage: 9, title: HAS_BACK_VIDEO ? REVIEW_DATA.backCover.videoReelLabel : REVIEW_DATA.backCover.eggTabLabel, kind: 'back' },
+  ...(HAS_BACK_VIDEO ? [{ index: 19, chapterPage: 9, title: REVIEW_DATA.backCover.eggTabLabel, kind: 'blessing' as const }] : []),
 ];
 
 export function chapterToFirstMobileSlide(chapterPage: number): number {
   const found = MOBILE_SLIDES.find((s) => s.chapterPage === chapterPage);
   return found ? found.index : 0;
 }
-
-const GIFT_ROWS = [
-  '0000000000000000000',
-  '0000001100011000000',
-  '0000011110111100000',
-  '0000000111110000000',
-  '0000111111111110000',
-  '0000111101011110000',
-  '0000000000000000000',
-  '0000011101011100000',
-  '0000011101011100000',
-  '0000011101011100000',
-  '0000011101011100000',
-  '0000011101011100000',
-  '0000000000000000000',
-];
-
-const HEART_ROWS = [
-  '0000000000000000000',
-  '0000111100011110000',
-  '0001111110111111000',
-  '0011111111111111100',
-  '0011111111111111100',
-  '0001111111111111000',
-  '0000111111111110000',
-  '0000011111111100000',
-  '0000001111111000000',
-  '0000000111110000000',
-  '0000000011100000000',
-  '0000000001000000000',
-  '0000000000000000000',
-];
-
-const DOT_PALETTE = ['#E86F6F', '#F1CA54', '#84CFAF', '#4B5AE4'];
 
 interface MobilePassportViewProps {
   slideIndex: number;
@@ -231,63 +201,52 @@ const MobilePosterCard: React.FC<{
   onRestart: () => void;
   onOpenArticle: () => void;
   onOpenShare: () => void;
+  onOpenBlessingSlide?: () => void;
   isPreview?: boolean;
-}> = ({ onRestart, onOpenArticle, onOpenShare, isPreview = false }) => {
+}> = ({ onRestart, onOpenArticle, onOpenShare, onOpenBlessingSlide, isPreview = false }) => {
   const { meta, backCover } = REVIEW_DATA;
   const hasVideo = Boolean(backCover.videoUrl);
-  const fortunes = backCover.eggFortunes;
-  const [tab, setTab] = useState<'video' | 'egg'>(hasVideo ? 'video' : 'egg');
-  const [eggOpen, setEggOpen] = useState(false);
-  const [eggIndex, setEggIndex] = useState(0);
-  const activeRows = eggOpen ? HEART_ROWS : GIFT_ROWS;
-  const fortune = fortunes[eggIndex] ?? fortunes[0];
-
-  const handleGiftTap = () => {
-    if (!eggOpen) {
-      setEggOpen(true);
-      setEggIndex(0);
-    } else {
-      setEggIndex((i) => (i + 1) % fortunes.length);
-    }
-  };
 
   return (
-    <div className="end-poster-card" style={{ width: '100%', height: '100%', borderRadius: 19, padding: '24px 22px 20px', boxShadow: 'none' }}>
+    <div
+      className="end-poster-card"
+      style={{
+        width: '100%',
+        height: '100%',
+        borderRadius: 19,
+        padding: '22px 20px 18px',
+        boxShadow: 'none',
+        background: hasVideo ? undefined : 'linear-gradient(160deg, #fff9ea 0%, #f5e5c1 100%)',
+        border: hasVideo ? undefined : '1.5px solid rgba(184, 59, 36, 0.28)',
+      }}
+    >
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-          <h2 style={{ margin: 0, fontFamily: 'var(--font-grotesk)', fontSize: 21, fontWeight: 700, lineHeight: 1.28, color: '#17191e' }}>
+          <h2 style={{ margin: 0, fontFamily: 'var(--font-grotesk)', fontSize: 20, fontWeight: 700, lineHeight: 1.28, color: '#17191e' }}>
             {backCover.headlineLines[0]}
             <br />
             {backCover.headlineLines[1] ?? ''}
           </h2>
-          <div style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 700, lineHeight: 1.25 }}>
-            {meta.ownerName}
-            <br />
-            {backCover.yearSpan}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
+            <div style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontSize: 10.5, fontWeight: 700, lineHeight: 1.22 }}>
+              {meta.ownerName}
+              <br />
+              {backCover.yearSpan}
+            </div>
+            {hasVideo && !isPreview && onOpenBlessingSlide && (
+              <button
+                type="button"
+                onClick={onOpenBlessingSlide}
+                style={{ border: '1px solid rgba(184,59,36,0.45)', background: 'linear-gradient(135deg, #c6432a 0%, #982515 100%)', color: '#fff2cf', borderRadius: 999, padding: '3.5px 9px', fontSize: 10, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap' }}
+              >
+                <Sparkles size={10} /> 祝福签 →
+              </button>
+            )}
           </div>
-        </div>
-
-        <div style={{ display: 'inline-flex', gap: 4, marginTop: 12, padding: 3, borderRadius: 999, background: 'rgba(23,25,30,0.07)' }}>
-          {hasVideo && (
-            <button
-              type="button"
-              onClick={() => setTab('video')}
-              style={{ border: 'none', borderRadius: 999, padding: '5px 12px', fontSize: 11.5, fontWeight: 700, cursor: 'pointer', background: tab === 'video' ? '#17191e' : 'transparent', color: tab === 'video' ? '#f8f5ee' : '#4a4e58', display: 'inline-flex', alignItems: 'center', gap: 5 }}
-            >
-              <Film size={12} /> 动画故事
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setTab('egg')}
-            style={{ border: 'none', borderRadius: 999, padding: '5px 12px', fontSize: 11.5, fontWeight: 700, cursor: 'pointer', background: tab === 'egg' ? '#17191e' : 'transparent', color: tab === 'egg' ? '#f8f5ee' : '#4a4e58', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}
-          >
-            <Sparkles size={12} /> {backCover.eggTabLabel}
-          </button>
         </div>
       </div>
 
-      {hasVideo && tab === 'video' ? (
+      {hasVideo ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, margin: '8px 0' }}>
           <div style={{ width: '100%', background: '#fffdf7', padding: 8, borderRadius: 6, boxShadow: '0 8px 20px rgba(18,22,30,0.16)', border: '1px solid rgba(23,25,30,0.08)' }}>
             {!isPreview ? (
@@ -297,80 +256,83 @@ const MobilePosterCard: React.FC<{
                 {backCover.videoReelLabel}
               </div>
             )}
+            <div style={{ marginTop: 8, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 9.5, color: '#5a5d66' }}>
+              向左划或点右上「祝福签」，摇你的 {meta.nextYear} 签 ▸
+            </div>
           </div>
         </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '6px 0' }}>
-          <svg
-            width="280"
-            height="190"
-            viewBox="0 0 190 130"
-            onClick={handleGiftTap}
-            role="button"
-            tabIndex={0}
-            style={{ cursor: 'pointer' }}
-            aria-label={backCover.eggButtonHint}
-          >
-            {activeRows.map((row, r) =>
-              row.split('').map((val, c) => {
-                const on = val === '1';
-                return (
-                  <circle
-                    key={`${r}-${c}`}
-                    cx={c * 10 + 5}
-                    cy={r * 10 + 5}
-                    r={on ? 3.9 : 1.05}
-                    fill={eggOpen && on ? DOT_PALETTE[(r + c) % DOT_PALETTE.length] : on ? '#17191e' : 'rgba(23,25,30,0.42)'}
-                  />
-                );
-              })
-            )}
-          </svg>
-          {!eggOpen ? (
-            <button
-              type="button"
-              onClick={handleGiftTap}
-              style={{ marginTop: 6, border: '1px dashed rgba(23,25,30,0.28)', background: 'rgba(255,255,255,0.6)', color: '#343844', borderRadius: 999, padding: '4px 12px', fontFamily: 'var(--font-mono)', fontSize: 10.5, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }}
-            >
-              <Sparkles size={11} color="#C84B4B" />
-              {backCover.eggButtonHint}
-            </button>
-          ) : (
-            fortune && (
-              <div style={{ width: '100%', marginTop: 8 }}>
-                <TapedNote variant="ruled" tapePosition="top-center" tapeColor={fortune.tape} rotation={-1} style={{ padding: '11px 13px 9px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, fontWeight: 700, color: fortune.color }}>
-                      {fortune.tag} ({eggIndex + 1}/{fortunes.length})
-                    </span>
-                    <button type="button" onClick={() => setEggOpen(false)} aria-label="收起彩蛋" style={{ border: 'none', background: 'transparent', padding: 2, cursor: 'pointer', color: '#6b707c' }}>
-                      <X size={13} />
-                    </button>
-                  </div>
-                  <div style={{ fontSize: 11.6, lineHeight: 1.5, color: '#242730', fontWeight: 500 }}>{fortune.text}</div>
-                </TapedNote>
-              </div>
-            )
-          )}
+      ) : isPreview ? (
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#9e2d1a' }}>
+          摇一摇抽取 {meta.nextYear} 特别签
         </div>
+      ) : (
+        <BlessingLotDrawer compact />
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <button type="button" onClick={onOpenArticle} style={{ width: '100%', height: 46, borderRadius: 6, border: 'none', background: '#17191e', color: '#f8f5ee', padding: '0 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <button type="button" onClick={onOpenArticle} style={{ width: '100%', height: 42, borderRadius: 8, border: 'none', background: '#17191e', color: '#f8f5ee', padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <BookOpen size={16} /> 阅读完整复盘原文
+            <BookOpen size={15} /> 阅读完整复盘原文
           </span>
-          <ArrowRight size={16} />
+          <ArrowRight size={15} />
         </button>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button type="button" onClick={onRestart} style={{ flex: 1, height: 36, borderRadius: 6, border: '1px solid rgba(23,25,30,0.2)', background: 'transparent', color: '#17191e', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-            <RotateCcw size={13} /> 重翻封面
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button type="button" onClick={onRestart} style={{ flex: 1, height: 34, borderRadius: 8, border: '1px solid rgba(23,25,30,0.2)', background: 'transparent', color: '#17191e', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <RotateCcw size={12} /> 重翻封面
           </button>
-          <button type="button" onClick={onOpenShare} style={{ flex: 1, height: 36, borderRadius: 6, border: '1px solid rgba(23,25,30,0.2)', background: 'transparent', color: '#17191e', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-            <Download size={13} /> 保存纪念卡
+          <button type="button" onClick={onOpenShare} style={{ flex: 1, height: 34, borderRadius: 8, border: '1px solid rgba(23,25,30,0.2)', background: 'transparent', color: '#17191e', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <Download size={12} /> 二维码分享
           </button>
         </div>
       </div>
+    </div>
+  );
+};
+
+const MobileBlessingCard: React.FC<{
+  onBackToVideo?: () => void;
+  onRestart: () => void;
+  isPreview?: boolean;
+}> = ({ onBackToVideo, onRestart, isPreview = false }) => {
+  const { meta, backCover } = REVIEW_DATA;
+  return (
+    <div
+      className="end-poster-card"
+      style={{
+        width: '100%',
+        height: '100%',
+        borderRadius: 19,
+        padding: '22px 20px 18px',
+        boxShadow: 'none',
+        background: 'linear-gradient(160deg, #fff9ea 0%, #f5e5c1 100%)',
+        border: '1.5px solid rgba(184, 59, 36, 0.28)',
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+        <div>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: 'var(--font-mono)', fontSize: 9.2, fontWeight: 700, color: '#9e2d1a', background: 'rgba(184,59,36,0.1)', padding: '2px 8px', borderRadius: 999 }}>
+            <Sparkles size={11} /> {meta.nextYear} · 好运摇签筒
+          </span>
+          <h2 style={{ margin: '6px 0 0', fontFamily: 'var(--font-serif)', fontSize: 22, fontWeight: 700, color: '#17191e' }}>
+            {backCover.eggTabLabel}
+          </h2>
+        </div>
+        {!isPreview && onBackToVideo && (
+          <button type="button" onClick={onBackToVideo} style={{ border: '1px solid rgba(39,52,110,0.22)', background: 'rgba(255,255,255,0.88)', color: '#27346E', borderRadius: 999, padding: '5px 10px', fontSize: 10.6, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+            <ArrowLeft size={12} /> 回动画
+          </button>
+        )}
+      </div>
+      {isPreview ? (
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#9e2d1a' }}>
+          向左划或点击，抽一支 {meta.nextYear} 祝福签
+        </div>
+      ) : (
+        <BlessingLotDrawer compact />
+      )}
+      <button type="button" onClick={onRestart} style={{ width: '100%', height: 36, borderRadius: 8, border: 'none', background: '#17191e', color: '#f8f5ee', fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <RotateCcw size={13} /> 重翻封面
+      </button>
     </div>
   );
 };
@@ -547,7 +509,23 @@ export const MobilePassportView: React.FC<MobilePassportViewProps> = ({
         case 'p8-r':
           return renderHalf(<WechatArchiveSpread settled />, 'right', interactive);
         case 'back':
-          return <MobilePosterCard onRestart={interactive ? () => onGoToSlide(0) : NOOP} onOpenArticle={interactive ? onOpenArticle : NOOP} onOpenShare={interactive ? onOpenShare : NOOP} isPreview={!interactive} />;
+          return (
+            <MobilePosterCard
+              onRestart={interactive ? () => onGoToSlide(0) : NOOP}
+              onOpenArticle={interactive ? onOpenArticle : NOOP}
+              onOpenShare={interactive ? onOpenShare : NOOP}
+              onOpenBlessingSlide={interactive && HAS_BACK_VIDEO ? () => onGoToSlide(19) : undefined}
+              isPreview={!interactive}
+            />
+          );
+        case 'blessing':
+          return (
+            <MobileBlessingCard
+              onBackToVideo={interactive ? () => onGoToSlide(18) : undefined}
+              onRestart={interactive ? () => onGoToSlide(0) : NOOP}
+              isPreview={!interactive}
+            />
+          );
       }
     },
     [onGoToSlide, onOpenArticle, onOpenShare, renderHalf]
@@ -560,7 +538,12 @@ export const MobilePassportView: React.FC<MobilePassportViewProps> = ({
   ) => {
     const meta = MOBILE_SLIDES[idx];
     if (!meta) return null;
-    const cardTypeClass = meta.kind === 'cover' ? 'is-cover-card' : meta.kind === 'back' ? 'is-back-card' : '';
+    const cardTypeClass =
+      meta.kind === 'cover'
+        ? 'is-cover-card'
+        : meta.kind === 'back' || meta.kind === 'blessing'
+          ? 'is-back-card'
+          : '';
     const underClass = interactive ? '' : 'is-under-card';
     return (
       <div

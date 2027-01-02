@@ -40,7 +40,7 @@ export const App: React.FC = () => {
   const [mobileDir, setMobileDir] = useState<'next' | 'prev'>('next');
   const [flipToken, setFlipToken] = useState<number>(0);
   const [wingOpen, setWingOpen] = useState<boolean>(false);
-  const [shadowEnabled, setShadowEnabled] = useState<boolean>(true);
+  const [shadowEnabled, setShadowEnabled] = useState<boolean>(false);
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(true);
   const [themeId, setThemeId] = useState<ThemeId>(() => resolveTheme(REVIEW_DATA.meta.theme).id);
   const [shareOpen, setShareOpen] = useState<boolean>(false);
@@ -92,7 +92,7 @@ export const App: React.FC = () => {
     if (isMobile) return;
     setWingOpen(false);
     if (currentPage === 2) {
-      const delay = flipToken === 0 ? 260 : 940;
+      const delay = flipToken === 0 ? 260 : 780;
       const t = window.setTimeout(() => {
         setWingOpen(true);
         pageTurnSfx.play('flap');
@@ -129,7 +129,7 @@ export const App: React.FC = () => {
         const isWholeFlip = (curr === LAST_PAGE && clamped === 0) || (curr === 0 && clamped === LAST_PAGE);
         const isBackTransition = (curr === LAST_PAGE && clamped >= 1 && clamped <= 8) || (clamped === LAST_PAGE && curr >= 1 && curr <= 8);
         const isEdge = curr === 0 || clamped === 0 || curr === LAST_PAGE || clamped === LAST_PAGE;
-        animLockRef.current = now + (isWholeFlip ? 980 : isBackTransition ? 860 : 760);
+        animLockRef.current = now + (isWholeFlip ? 980 : isBackTransition ? 860 : 620);
         pageTurnSfx.play(isEdge ? 'cover' : 'inner');
         setPrevPage(curr);
         setFlipToken((t) => t + 1);

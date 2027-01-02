@@ -7,10 +7,8 @@ import {
   ChevronUp,
   ExternalLink,
   Home,
-  Leaf,
   Palette,
   Share2,
-  Sun,
   Volume2,
   VolumeX,
   X,
@@ -47,10 +45,8 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
   mobileTotalSlides = 19,
   mobileTitle = '',
   mobileSlides = [],
-  shadowEnabled,
   sfxEnabled,
   themeName,
-  onToggleShadow,
   onToggleSfx,
   onCycleTheme,
   onOpenArticle,
@@ -98,15 +94,16 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
         )}
 
         <div className="top-nav-right">
-          {isMobile && mobileSlideIndex > 0 && onGoCover && (
+          {((isMobile && mobileSlideIndex > 0) || (!isMobile && currentPage > 0)) && onGoCover && (
             <button
               type="button"
-              className="fab-pill top-nav-compact"
+              className="fab-pill top-nav-compact is-icon-only"
               onClick={onGoCover}
               aria-label="回到封面"
               title="一键回到封面"
             >
               <Home size={14} />
+              {!isMobile && <span>封面</span>}
             </button>
           )}
 
@@ -127,9 +124,9 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
             onClick={onCycleTheme}
             title={`切换配色（当前：${themeName}）`}
             aria-label={`切换配色（当前：${themeName}）`}
-            style={{ width: 38, height: 38, flexShrink: 0 }}
+            style={{ width: isMobile ? 32 : 38, height: isMobile ? 32 : 38, flexShrink: 0 }}
           >
-            <Palette size={15} />
+            <Palette size={isMobile ? 14 : 15} />
           </button>
 
           <button
@@ -138,23 +135,10 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
             onClick={onToggleSfx}
             title={sfxEnabled ? '关闭翻页音效' : '开启翻页音效'}
             aria-label={sfxEnabled ? '关闭翻页音效' : '开启翻页音效'}
-            style={{ width: 38, height: 38, flexShrink: 0 }}
+            style={{ width: isMobile ? 32 : 38, height: isMobile ? 32 : 38, flexShrink: 0 }}
           >
-            {sfxEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+            {sfxEnabled ? <Volume2 size={isMobile ? 14 : 15} /> : <VolumeX size={isMobile ? 14 : 15} />}
           </button>
-
-          {!isMobile && (
-            <button
-              type="button"
-              className="fab-circle"
-              onClick={onToggleShadow}
-              title={shadowEnabled ? '关闭柔光树影（纯净模式）' : '开启角落柔光树影'}
-              aria-label={shadowEnabled ? '关闭柔光树影' : '开启角落柔光树影'}
-              style={{ width: 38, height: 38, flexShrink: 0 }}
-            >
-              {shadowEnabled ? <Leaf size={15} /> : <Sun size={15} />}
-            </button>
-          )}
 
           <button
             type="button"
@@ -164,7 +148,7 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
             title="分享与导出"
           >
             <Share2 size={14} />
-            {!isMobile && <span>Share</span>}
+            {!isMobile && <span>分享</span>}
           </button>
         </div>
       </header>

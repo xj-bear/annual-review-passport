@@ -28,6 +28,10 @@ npm run build    # 构建纯静态产物到 dist/
 
 `dist/` 目录是纯静态站点，可随时按需拖入任何静态托管平台浏览。
 
+### 关于分享卡片与微信转发的说明
+- `generate_web_data.py` 已自动向 `index.html` 注入标准的 `og:*`、`itemprop` 与 `twitter:*` 分享卡片 Meta（在飞书、钉钉、QQ、X、Telegram 等平台发链接会直接显示卡片）。
+- 微信对**无认证公众号 / 纯静态外链**屏蔽了 `og:image` 自动抓取，因此分享弹窗已内置**「一键生成微信转发海报图（含专属二维码）」**，方便在微信群和朋友圈直接发海报图。如需微信内原生外链小卡片，则需准备已微信认证的公众号并接入 JS-SDK 后端动态签名接口（如 Cloudflare Workers + KV）。
+
 ## 3. 后续可选升级：Cloudflare Pages 部署
 
 等模板本身打磨满意后，后续可按需独立新增部署脚本，自动将 `dist/` 发布到 Cloudflare Pages 并把线上链接回填到 `review.json` 的 `meta.homeUrl` / `meta.sourceUrl` 中。当前阶段无需任何云端账号或环境变量。

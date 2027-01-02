@@ -94,59 +94,6 @@ const SpreadHalf: React.FC<SpreadHalfProps> = ({ page, side, withFrame = false }
   );
 };
 
-const StripSlice: React.FC<{
-  page: number;
-  side: 'left' | 'right';
-  sliceIndex: number;
-}> = ({ page, side, sliceIndex }) => {
-  const isLeft = side === 'left';
-  return (
-    <div className="curved-strip-viewport">
-      <div className="curved-strip-half" style={{ left: `-${sliceIndex * 100}%` }}>
-        <div className="curved-strip-spread" style={{ left: isLeft ? '0%' : '-100%' }}>
-          {renderInnerSpread(page, false, false, () => {})}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const CurvedTurningLeaf: React.FC<{
-  fromPage: number;
-  toPage: number;
-  dir: 'next' | 'prev';
-}> = ({ fromPage, toPage, dir }) => {
-  const isNext = dir === 'next';
-
-  const renderNestedStrip = (depth: number): React.ReactNode => {
-    const frontSliceIndex = isNext ? depth : 3 - depth;
-    const backSliceIndex = isNext ? 3 - depth : depth;
-    const frontSide = isNext ? 'right' : 'left';
-    const backSide = isNext ? 'left' : 'right';
-    const stripClass = `curved-strip curved-strip-${depth} ${isNext ? 'is-next' : 'is-prev'}`;
-
-    return (
-      <div className={stripClass}>
-        <div className={`curved-face curved-face-front ${depth === 3 ? (isNext ? 'round-right' : 'round-left') : ''}`}>
-          <StripSlice page={fromPage} side={frontSide} sliceIndex={frontSliceIndex} />
-          <div className={`curved-lighting lighting-front-${depth} ${isNext ? 'is-next' : 'is-prev'}`} />
-        </div>
-        <div className={`curved-face curved-face-back ${depth === 3 ? (isNext ? 'round-left' : 'round-right') : ''}`}>
-          <StripSlice page={toPage} side={backSide} sliceIndex={backSliceIndex} />
-          <div className={`curved-lighting lighting-back-${depth} ${isNext ? 'is-next' : 'is-prev'}`} />
-        </div>
-        {depth < 3 && renderNestedStrip(depth + 1)}
-      </div>
-    );
-  };
-
-  return (
-    <div className="curved-leaf-layer" aria-hidden="true">
-      {renderNestedStrip(0)}
-    </div>
-  );
-};
-
 const BackCoverFace: React.FC = () => (
   <div
     className="leather-cover is-back-cover"
@@ -178,7 +125,7 @@ const BackCoverFace: React.FC = () => (
 function computeTransition(token: number, from: number, to: number): FlipTransition {
   const dir: 'next' | 'prev' = to > from ? 'next' : 'prev';
   let kind: TransitionKind = 'spread';
-  let duration = 740;
+  let duration = 600;
 
   if (from === 9 && to === 0) {
     kind = 'back-to-front';
@@ -188,16 +135,16 @@ function computeTransition(token: number, from: number, to: number): FlipTransit
     duration = 960;
   } else if (from === 0 && to >= 1 && to <= 8) {
     kind = 'cover-open';
-    duration = 740;
+    duration = 700;
   } else if (to === 0 && from >= 1 && from <= 8) {
     kind = 'cover-close';
-    duration = 740;
+    duration = 700;
   } else if (to === 9 && from >= 1 && from <= 8) {
     kind = 'back-close';
-    duration = 820;
+    duration = 740;
   } else if (from === 9 && to >= 1 && to <= 8) {
     kind = 'back-open';
-    duration = 840;
+    duration = 780;
   }
 
   return { token, from, to, dir, kind, duration };
@@ -227,16 +174,19 @@ export const PassportBook: React.FC<PassportBookProps> = ({
     const updateScale = () => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const baseW = 1160;
-      const baseH = 684;
-      const s = Math.min((vw - 140) / baseW, (vh - 118) / baseH, 1.04);
-      setScale(Math.max(0.42, s));
+      const isWingExpanded = currentPage === 2 && wingOpen;
+      const baseW = isWingExpanded ? 1095 : 980;
+      const baseH = 606;
+      const availW = Math.max(320, vw - 136);
+      const availH = Math.max(260, vh - 150);
+      const s = Math.min(availW / baseW, availH / baseH, 1.62);
+      setScale(Math.max(0.46, Number(s.toFixed(3))));
     };
 
     updateScale();
     window.addEventListener('resize', updateScale);
     return () => window.removeEventListener('resize', updateScale);
-  }, []);
+  }, [currentPage, wingOpen]);
 
   useEffect(() => {
     if (!activeTransition) return;
@@ -276,8 +226,6 @@ export const PassportBook: React.FC<PassportBookProps> = ({
     }
 
     const shiftForWing = currentPage === 2 && wingOpen;
-    const leftPad = Math.round(5 + (currentPage - 1) * 0.8);
-    const rightPad = Math.round(5 + (8 - currentPage) * 0.8);
     return (
       <div
         className="spread-shell-outer"
@@ -289,7 +237,7 @@ export const PassportBook: React.FC<PassportBookProps> = ({
       >
         <div className="book-drop-shadow" aria-hidden="true" />
         <BookDetails page={currentPage} layer="under" />
-        <div className="spread-shell" style={{ paddingLeft: leftPad, paddingRight: rightPad, transition: 'padding 0.4s ease' }}>
+        <div className="spread-shell" style={{ paddingLeft: 6, paddingRight: 6 }}>
           <div style={{ width: '100%', height: '100%', position: 'relative', zIndex: 2 }}>
             {renderInnerSpread(currentPage, true, wingOpen, onToggleWing)}
           </div>
@@ -445,11 +393,9 @@ export const PassportBook: React.FC<PassportBookProps> = ({
     }
 
     const isNext = dir === 'next';
-    const leftPad = Math.round(5 + (to - 1) * 0.8);
-    const rightPad = Math.round(5 + (8 - to) * 0.8);
 
     return (
-      <div className="spread-shell" key={`tr-${token}`} style={{ pointerEvents: 'none', paddingLeft: leftPad, paddingRight: rightPad, transition: 'padding 0.65s ease' }}>
+      <div className="spread-shell" key={`tr-${token}`} style={{ pointerEvents: 'none', paddingLeft: 6, paddingRight: 6 }}>
         <div className="book-drop-shadow" aria-hidden="true" />
         <div className="spread-inner" style={{ overflow: 'hidden', borderRadius: 13 }}>
           <div className="spread-half-slot is-left">
@@ -467,7 +413,24 @@ export const PassportBook: React.FC<PassportBookProps> = ({
             <span key={i} className="spine-stitch" />
           ))}
         </div>
-        <CurvedTurningLeaf fromPage={from} toPage={to} dir={dir} />
+        <div className="flip-overlay-layer" aria-hidden="true">
+          <div className={`flip-leaf ${isNext ? 'leaf-next' : 'leaf-prev'}`}>
+            <div
+              className="flip-face flip-face-front"
+              style={{ borderRadius: isNext ? '2px 13px 13px 2px' : '13px 2px 2px 13px' }}
+            >
+              <SpreadHalf page={from} side={isNext ? 'right' : 'left'} />
+              <div className={`leaf-dynamic-shade ${isNext ? 'shade-front-next' : 'shade-front-prev'}`} />
+            </div>
+            <div
+              className="flip-face flip-face-back"
+              style={{ borderRadius: isNext ? '13px 2px 2px 13px' : '2px 13px 13px 2px' }}
+            >
+              <SpreadHalf page={to} side={isNext ? 'left' : 'right'} />
+              <div className={`leaf-dynamic-shade ${isNext ? 'shade-back-next' : 'shade-back-prev'}`} />
+            </div>
+          </div>
+        </div>
       </div>
     );
   };
