@@ -78,6 +78,7 @@ export const ContextArchiveSpread: React.FC<ContextArchiveSpreadProps> = ({
                 src={isoUrl}
                 alt="等轴测归档文档塔插画"
                 draggable={false}
+                decoding="async"
                 style={{
                   width: 248,
                   height: 'auto',

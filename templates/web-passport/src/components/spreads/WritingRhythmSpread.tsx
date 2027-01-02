@@ -157,6 +157,7 @@ export const WritingRhythmSpread: React.FC<WritingRhythmSpreadProps> = ({
                     src={writingPhotoUrl}
                     alt={rhythm.postcardCaption}
                     draggable={false}
+                    decoding="async"
                     style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 24%', display: 'block' }}
                   />
                   <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(255,250,238,0.52) 0%, transparent 28%, transparent 62%, rgba(18,28,36,0.78) 100%)' }} />

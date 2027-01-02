@@ -170,7 +170,7 @@ export const WechatArchiveSpread: React.FC<WechatArchiveSpreadProps> = ({
               <span className="washi-tape washi-tape--corner-left" style={{ ['--tape-color' as string]: '#F1CA54', top: -9, width: 42, height: 14 }} aria-hidden="true" />
               <span className="washi-tape washi-tape--corner-right" style={{ ['--tape-color' as string]: '#84CFAF', top: -9, width: 42, height: 14 }} aria-hidden="true" />
               <div style={{ position: 'relative', width: 186, height: 186, borderRadius: 4, overflow: 'hidden', background: '#ffffff' }}>
-                <img src={qrUrl} alt={archive.cardName} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+                <img src={qrUrl} alt={archive.cardName} draggable={false} decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
                 <span className="journal-photo-zoom-hint" aria-hidden="true">
                   <ZoomIn size={13} />
                 </span>
