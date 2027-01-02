@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { CuttingMatCanvas } from './components/stage/CuttingMatCanvas';
 import { CanopyShadowCanvas } from './components/stage/CanopyShadowCanvas';
 import { PassportBook } from './components/book/PassportBook';
@@ -8,13 +8,22 @@ import {
   MobilePassportView,
 } from './components/book/MobilePassportView';
 import { FloatingControls } from './components/overlay/FloatingControls';
-import { ShareModal } from './components/overlay/ShareModal';
-import { FullArticleDrawer } from './components/overlay/FullArticleDrawer';
-import { MakeSameModal } from './components/overlay/MakeSameModal';
-import { ContactQrModal } from './components/overlay/ContactQrModal';
 import { pageTurnSfx } from './audio/pageTurnSfx';
 import { REVIEW_DATA, TOTAL_PAGES } from './data/reviewData';
 import { applyThemeCssVars, resolveTheme, THEMES, type ThemeId } from './data/themes';
+
+const ShareModal = lazy(() =>
+  import('./components/overlay/ShareModal').then((m) => ({ default: m.ShareModal }))
+);
+const FullArticleDrawer = lazy(() =>
+  import('./components/overlay/FullArticleDrawer').then((m) => ({ default: m.FullArticleDrawer }))
+);
+const MakeSameModal = lazy(() =>
+  import('./components/overlay/MakeSameModal').then((m) => ({ default: m.MakeSameModal }))
+);
+const ContactQrModal = lazy(() =>
+  import('./components/overlay/ContactQrModal').then((m) => ({ default: m.ContactQrModal }))
+);
 
 const LAST_PAGE = TOTAL_PAGES - 1;
 
@@ -342,15 +351,19 @@ export const App: React.FC = () => {
         onGoCover={() => (isMobile ? goToMobileSlide(0) : goToPage(0))}
       />
 
-      <ShareModal open={shareOpen} currentPage={currentPage} matColor={activeTheme.matMid} captureRef={bookCaptureRef} onClose={() => setShareOpen(false)} onNotify={notify} />
-      <FullArticleDrawer open={articleOpen} onClose={() => setArticleOpen(false)} onNotify={notify} />
-      <MakeSameModal
-        open={makeSameOpen}
-        onClose={() => setMakeSameOpen(false)}
-        onNotify={notify}
-        onOpenContactQr={() => setContactQrOpen(true)}
-      />
-      <ContactQrModal open={contactQrOpen} onClose={() => setContactQrOpen(false)} />
+      <Suspense fallback={null}>
+        {shareOpen && <ShareModal open={shareOpen} currentPage={currentPage} matColor={activeTheme.matMid} captureRef={bookCaptureRef} onClose={() => setShareOpen(false)} onNotify={notify} />}
+        {articleOpen && <FullArticleDrawer open={articleOpen} onClose={() => setArticleOpen(false)} onNotify={notify} />}
+        {makeSameOpen && (
+          <MakeSameModal
+            open={makeSameOpen}
+            onClose={() => setMakeSameOpen(false)}
+            onNotify={notify}
+            onOpenContactQr={() => setContactQrOpen(true)}
+          />
+        )}
+        {contactQrOpen && <ContactQrModal open={contactQrOpen} onClose={() => setContactQrOpen(false)} />}
+      </Suspense>
       {toast && <div className="toast-pill">{toast}</div>}
     </main>
   );

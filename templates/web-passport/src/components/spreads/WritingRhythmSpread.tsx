@@ -156,6 +156,7 @@ export const WritingRhythmSpread: React.FC<WritingRhythmSpreadProps> = ({
                   <img
                     src={writingPhotoUrl}
                     alt={rhythm.postcardCaption}
+                    loading="lazy"
                     draggable={false}
                     decoding="async"
                     style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 24%', display: 'block' }}

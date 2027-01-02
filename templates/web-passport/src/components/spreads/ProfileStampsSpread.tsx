@@ -59,6 +59,7 @@ export const ProfileStampsSpread: React.FC<ProfileStampsSpreadProps> = ({
                 <img
                   src={portraitUrl}
                   alt={opening.portraitCaption}
+                  loading="lazy"
                   draggable={false}
                   decoding="async"
                   style={{

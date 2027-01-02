@@ -151,7 +151,7 @@ export const JournalPhoto: React.FC<JournalPhotoProps> = ({
         )}
 
         <div className="journal-photo-frame" style={{ aspectRatio }}>
-          <img src={src} alt={alt} draggable={false} decoding="async" className="journal-photo-img" />
+          <img src={src} alt={alt} loading="lazy" draggable={false} decoding="async" className="journal-photo-img" />
           <span className="journal-photo-zoom-hint" aria-hidden="true">
             <ZoomIn size={12} />
           </span>

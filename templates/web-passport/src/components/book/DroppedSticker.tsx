@@ -62,6 +62,7 @@ export const DroppedSticker: React.FC<DroppedStickerProps> = ({
       <img
         src={src}
         alt={alt}
+        loading="lazy"
         draggable={false}
         decoding="async"
         style={{
