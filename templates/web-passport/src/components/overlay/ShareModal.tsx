@@ -78,7 +78,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     setPosterUrl(null);
     let alive = true;
     QRCode.toDataURL(shareUrl, {
-      width: 220,
+      width: 420,
       margin: 1,
       color: { dark: '#17191e', light: '#FFFFFF' },
     })
@@ -105,7 +105,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     try {
       const dataUrl = await toPng(node, {
         cacheBust: false,
-        pixelRatio: 2,
+        pixelRatio: 3,
         skipFonts: true,
       });
       setPosterUrl(dataUrl);

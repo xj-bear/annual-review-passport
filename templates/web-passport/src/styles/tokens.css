@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'Long Cang Local';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/fonts/long-cang-subset.woff2') format('woff2');
+}
+
 :root {
   /* Cutting mat & environment */
   --mat-bg-center: #477256;
@@ -38,7 +46,7 @@
   --font-serif: 'Fraunces', 'Noto Serif SC', 'Songti SC', Georgia, serif;
   --font-mono: 'Space Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --font-grotesk: 'Inter Tight', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', system-ui, sans-serif;
-  --font-hand: 'Long Cang', 'HanziPen SC', 'Kaiti SC', 'STKaiti', 'Permanent Marker', cursive;
+  --font-hand: 'Long Cang Local', 'Long Cang', 'HanziPen SC', 'Kaiti SC', 'STKaiti', 'Permanent Marker', cursive;
   --font-extended: 'Archivo', 'Noto Sans SC', 'PingFang SC', sans-serif;
 
   /* Passport geometry */
