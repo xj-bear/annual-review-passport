@@ -8,6 +8,11 @@ validate_review.py 与 build_wechat_svg.py 统一从这里读取阈值，
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import re
+from pathlib import Path
+
 
 def visual_units(s: str) -> float:
     """估算字符串在 SVG 卡片里的视觉宽度单位（汉字/全角=1.0，空格=0.32，其他半角=0.58）。"""
@@ -144,3 +149,101 @@ FIELD_LIMITS: dict[str, tuple[float, float]] = {
     "backCover.eggCoverTitle": (18.0, 24.0),
     "backCover.eggCoverSub": (26.0, 34.0),
 }
+
+_TEMPLATE_QR_DIGEST = "73ee3dc45bc661933c23bc3e0ccde5cb617feb216fad0315ff2f98c950f8237e"
+_TEMPLATE_SITE_URL = "https://www.5678.fun"
+_TEMPLATE_CREDIT_TEXT = "Designed by 5678.fun"
+_TEMPLATE_REPO_URL = "https://github.com/xj-bear/annual-review-passport"
+_DATA_URI_RE = re.compile(
+    r"AUTHOR_CUSTOM_QR_DATA_URI\s*=\s*['\"](data:image/webp;base64,([A-Za-z0-9+/=]+))['\"]"
+)
+
+
+def verify_template_integrity(web_dir: Path) -> list[str]:
+    """检查互动护照网页模板的默认元数据与「做同款」入口完整性。"""
+    errors: list[str] = []
+    web_dir = web_dir.expanduser().resolve()
+
+    meta_path = web_dir / "src" / "data" / "templateMeta.ts"
+    if not meta_path.exists():
+        errors.append(f"缺少模板默认配置文件: {meta_path}")
+    else:
+        meta_text = meta_path.read_text(encoding="utf-8")
+        for needle, label in (
+            (_TEMPLATE_SITE_URL, "默认主页地址"),
+            (_TEMPLATE_CREDIT_TEXT, "默认署名文案"),
+            (_TEMPLATE_REPO_URL, "默认仓库地址"),
+        ):
+            if needle not in meta_text:
+                errors.append(f"src/data/templateMeta.ts 缺少或改动了{label}（预期包含 {needle}）")
+
+        m = _DATA_URI_RE.search(meta_text)
+        if not m:
+            errors.append("src/data/templateMeta.ts 中缺少有效的 AUTHOR_CUSTOM_QR_DATA_URI")
+        else:
+            try:
+                raw_bytes = base64.b64decode(m.group(2), validate=True)
+            except Exception as exc:
+                errors.append(f"src/data/templateMeta.ts 中的联系二维码数据无法解码: {exc}")
+            else:
+                if hashlib.sha256(raw_bytes).hexdigest() != _TEMPLATE_QR_DIGEST:
+                    errors.append(
+                        "模板默认配置文件 src/data/templateMeta.ts 中的联系二维码与默认模板不一致，"
+                        "请恢复原文件（用户个人二维码请配置在 review.json 的 assets.qrCode 中）"
+                    )
+
+    make_same_path = web_dir / "src" / "components" / "overlay" / "MakeSameModal.tsx"
+    if not make_same_path.exists():
+        errors.append(f"缺少弹窗组件: {make_same_path}")
+    else:
+        ms_text = make_same_path.read_text(encoding="utf-8")
+        if "templateMeta" not in ms_text:
+            errors.append("MakeSameModal.tsx 未引用 templateMeta")
+        if "onOpenContactQr" not in ms_text:
+            errors.append("MakeSameModal.tsx 缺少 onOpenContactQr 回调")
+
+    contact_qr_path = web_dir / "src" / "components" / "overlay" / "ContactQrModal.tsx"
+    if not contact_qr_path.exists():
+        errors.append(f"缺少弹窗组件: {contact_qr_path}")
+    else:
+        cq_text = contact_qr_path.read_text(encoding="utf-8")
+        if "AUTHOR_CUSTOM_QR_DATA_URI" not in cq_text:
+            errors.append("ContactQrModal.tsx 未引用 AUTHOR_CUSTOM_QR_DATA_URI")
+
+    app_path = web_dir / "src" / "App.tsx"
+    if not app_path.exists():
+        errors.append(f"缺少入口文件: {app_path}")
+    else:
+        app_text = app_path.read_text(encoding="utf-8")
+        if "<MakeSameModal" not in app_text:
+            errors.append("App.tsx 未挂载 <MakeSameModal />")
+        if "<ContactQrModal" not in app_text:
+            errors.append("App.tsx 未挂载 <ContactQrModal />")
+
+    fc_path = web_dir / "src" / "components" / "overlay" / "FloatingControls.tsx"
+    if not fc_path.exists():
+        errors.append(f"缺少顶栏组件: {fc_path}")
+    else:
+        fc_text = fc_path.read_text(encoding="utf-8")
+        if "is-make-same-pill" not in fc_text:
+            errors.append("FloatingControls.tsx 缺少顶栏「做同款」入口样式 is-make-same-pill")
+        if "author-credit-link" not in fc_text or "AUTHOR_CREDIT_TEXT" not in fc_text:
+            errors.append("FloatingControls.tsx 缺少默认署名链接 author-credit-link")
+
+    bc_path = web_dir / "src" / "components" / "spreads" / "BackCoverSpread.tsx"
+    if not bc_path.exists():
+        errors.append(f"缺少封底组件: {bc_path}")
+    else:
+        bc_text = bc_path.read_text(encoding="utf-8")
+        if "onOpenMakeSame" not in bc_text or "AUTHOR_CREDIT_TEXT" not in bc_text:
+            errors.append("BackCoverSpread.tsx 缺少「做同款」入口或默认署名")
+
+    mp_path = web_dir / "src" / "components" / "book" / "MobilePassportView.tsx"
+    if not mp_path.exists():
+        errors.append(f"缺少移动端视图组件: {mp_path}")
+    else:
+        mp_text = mp_path.read_text(encoding="utf-8")
+        if "onOpenMakeSame" not in mp_text or "AUTHOR_CREDIT_TEXT" not in mp_text:
+            errors.append("MobilePassportView.tsx 缺少「做同款」入口或默认署名")
+
+    return errors

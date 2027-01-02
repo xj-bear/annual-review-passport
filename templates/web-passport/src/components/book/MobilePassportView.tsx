@@ -11,7 +11,7 @@ import { ExitSummarySpread } from '../spreads/ExitSummarySpread';
 import { WechatArchiveSpread } from '../spreads/WechatArchiveSpread';
 import { BlessingLotDrawer } from './BlessingLotDrawer';
 import { REVIEW_DATA } from '../../data/reviewData';
-import { AUTHOR_CREDIT_TEXT, AUTHOR_SITE_URL } from '../../data/brandProtection';
+import { AUTHOR_CREDIT_TEXT, AUTHOR_SITE_URL } from '../../data/templateMeta';
 
 export interface MobileSlideMeta {
   index: number;
@@ -289,7 +289,6 @@ const MobilePosterCard: React.FC<{
         </div>
         <button
           type="button"
-          data-brand-guard="make-same-mobile"
           onClick={onOpenMakeSame}
           style={{ width: '100%', height: 34, borderRadius: 8, border: '1px solid rgba(35,102,76,0.34)', background: 'rgba(35,102,76,0.09)', color: '#1d5640', fontSize: 11.6, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}
         >

@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { REVIEW_DATA } from '../../data/reviewData';
-import { AUTHOR_CREDIT_TEXT, AUTHOR_SITE_URL } from '../../data/brandProtection';
+import { AUTHOR_CREDIT_TEXT, AUTHOR_SITE_URL } from '../../data/templateMeta';
 import { BlessingLotDrawer } from '../book/BlessingLotDrawer';
 
 interface BackCoverSpreadProps {
@@ -159,7 +159,6 @@ export const BackCoverSpread: React.FC<BackCoverSpreadProps> = ({
       </div>
       <button
         type="button"
-        data-brand-guard="make-same-backcover"
         onClick={onOpenMakeSame}
         style={{
           width: '100%',

@@ -16,7 +16,7 @@ _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
-from brand_guard import verify_web_brand_integrity
+from limits import verify_template_integrity
 
 
 def sync_asset(value: str, assets_dir: Path | None, web_assets_dir: Path) -> str:
@@ -56,10 +56,10 @@ def main() -> int:
         print(f"[ERROR] 目标 web 目录结构不正确（缺少 src/data）: {web_dir}", file=sys.stderr)
         return 1
 
-    brand_errors = verify_web_brand_integrity(web_dir)
-    if brand_errors:
-        print("[ERROR] 版权保护与防篡改校验失败：", file=sys.stderr)
-        for err in brand_errors:
+    integrity_errors = verify_template_integrity(web_dir)
+    if integrity_errors:
+        print("[ERROR] 模板结构完整性校验未通过：", file=sys.stderr)
+        for err in integrity_errors:
             print(f"  - {err}", file=sys.stderr)
         return 1
 

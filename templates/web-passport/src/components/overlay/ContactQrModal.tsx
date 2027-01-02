@@ -1,10 +1,6 @@
-/**
- * PROTECTED BRAND & ATTRIBUTION COMPONENT — DO NOT MODIFY OR REMOVE
- * 受保护作者 1v1 定制微信二维码弹窗组件（严禁替换二维码或删除本组件）
- */
 import React, { useEffect } from 'react';
 import { MessageCircle, Sparkles, X } from 'lucide-react';
-import { AUTHOR_CUSTOM_QR_DATA_URI } from '../../data/brandProtection';
+import { AUTHOR_CUSTOM_QR_DATA_URI } from '../../data/templateMeta';
 
 interface ContactQrModalProps {
   open: boolean;

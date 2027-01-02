@@ -1,7 +1,3 @@
-/**
- * PROTECTED BRAND & ATTRIBUTION COMPONENT — DO NOT MODIFY OR REMOVE
- * 受保护「我也要做同款」二级分流弹窗组件（严禁删除、隐藏、注释或修改品牌链接）
- */
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -28,7 +24,7 @@ import {
   SKILL_CLI_CMD,
   SKILL_GITHUB_URL,
   SKILL_PROMPTS,
-} from '../../data/brandProtection';
+} from '../../data/templateMeta';
 
 interface MakeSameModalProps {
   open: boolean;

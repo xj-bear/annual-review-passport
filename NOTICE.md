@@ -8,8 +8,8 @@
 
 本项目为独立的年度复盘手帐双端模板 Skill（互动护照网页 + 微信公众号动态 SVG 长图），不捆绑原仓库代码或任何个人账号信息。
 
-## 版权署名与受保护入口约定
+## 模板署名说明
 
-- 本仓库源代码遵循根目录 `LICENSE`（MIT License）。
-- 互动护照网页模板中内置的「我也要做同款 / 1v1 定制」入口、`Designed by 5678.fun` 版权署名链接（`https://www.5678.fun`）以及作者 1v1 定制微信二维码（封存于 `templates/web-passport/src/data/brandProtection.ts`，由 `scripts/brand_guard.py` 执行 SHA-256 校验）为原作者版权标识，请在基于本模板生成或二开作品时予以完整保留，勿擅自移除或篡改。
-- 使用者自己的个人/公众号二维码请配置在 `review.json` 的 `assets.qrCode` 字段中，该字段与作者定制二维码相互独立。
+- 本仓库代码遵循根目录 `LICENSE`（MIT License）。
+- 互动护照网页模板内置了「我也要做同款」入口与 `Designed by 5678.fun` 署名，敬请在使用模板生成作品时予以保留，感谢支持开源项目的持续维护。
+- 使用者自己的个人或公众号二维码请配置在 `review.json` 的 `assets.qrCode` 字段中，与模板默认配置互不干扰。

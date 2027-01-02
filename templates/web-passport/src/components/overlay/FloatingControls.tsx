@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { PAGE_METAS, REVIEW_DATA, TOTAL_PAGES } from '../../data/reviewData';
-import { AUTHOR_CREDIT_TEXT, AUTHOR_SITE_URL } from '../../data/brandProtection';
+import { AUTHOR_CREDIT_TEXT, AUTHOR_SITE_URL } from '../../data/templateMeta';
 import type { MobileSlideMeta } from '../book/MobilePassportView';
 
 interface FloatingControlsProps {
@@ -101,7 +101,6 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
           <button
             type="button"
             className="fab-pill top-nav-compact is-make-same-pill"
-            data-brand-guard="make-same-trigger"
             onClick={onOpenMakeSame}
             aria-label="我也要做同款"
             title="获取开源模板或 1v1 付费定制，做一份你的年度复盘"
@@ -221,7 +220,6 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             className="author-credit-link floating-interactive"
-            data-brand-guard="author-credit"
             title="Designed by 5678.fun"
           >
             {AUTHOR_CREDIT_TEXT}
