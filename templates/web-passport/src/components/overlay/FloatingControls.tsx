@@ -270,13 +270,22 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
 
           {tocOpen && (
             <div
-              className="mobile-toc-backdrop"
+              className="mobile-toc-backdrop floating-interactive"
               onClick={() => setTocOpen(false)}
+              onTouchStart={(e) => e.stopPropagation()}
+              onTouchMove={(e) => e.stopPropagation()}
+              onWheel={(e) => e.stopPropagation()}
               role="dialog"
               aria-modal="true"
               aria-label="卡片目录菜单"
             >
-              <div className="mobile-toc-sheet" onClick={(e) => e.stopPropagation()}>
+              <div
+                className="mobile-toc-sheet"
+                onClick={(e) => e.stopPropagation()}
+                onTouchStart={(e) => e.stopPropagation()}
+                onTouchMove={(e) => e.stopPropagation()}
+                onWheel={(e) => e.stopPropagation()}
+              >
                 <div className="mobile-toc-header">
                   <span className="mobile-toc-title">卡片目录 ({mobileTotalSlides})</span>
                   <div className="mobile-toc-actions">
@@ -303,7 +312,11 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
                   </div>
                 </div>
 
-                <div className="mobile-toc-list">
+                <div
+                  className="mobile-toc-list"
+                  data-allow-scroll="true"
+                  data-no-deck-drag="true"
+                >
                   {mobileSlides.map((s) => {
                     const active = s.index === mobileSlideIndex;
                     const badge =

@@ -3,6 +3,8 @@ import { toPng } from 'html-to-image';
 import QRCode from 'qrcode';
 import { Check, Copy, Download, Image as ImageIcon, Link2, QrCode, X } from 'lucide-react';
 import { PAGE_METAS, resolveAssetUrl, REVIEW_DATA } from '../../data/reviewData';
+import { InlineQrSvg } from '../book/InlineQrSvg';
+import { exportElementToPng } from '../../utils/iosSafeExport';
 
 interface ShareModalProps {
   open: boolean;
@@ -103,10 +105,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     if (!node) return;
     setExportingPoster(true);
     try {
-      const dataUrl = await toPng(node, {
-        cacheBust: false,
-        pixelRatio: 3,
-        skipFonts: true,
+      const dataUrl = await exportElementToPng(node, {
+        width: 360,
+        pixelRatio: 2.5,
       });
       setPosterUrl(dataUrl);
       const link = document.createElement('a');
@@ -326,7 +327,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           <div style={{ padding: '18px 20px 14px' }}>
             {coverDataUrl && (
               <div style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid rgba(23,25,30,0.12)', marginBottom: 14 }}>
-                <img src={coverDataUrl} alt="封面主图" style={{ width: '100%', height: 200, objectFit: 'cover', objectPosition: 'center', display: 'block' }} />
+                <img src={coverDataUrl} alt="封面主图" data-export-radius="12" style={{ width: '100%', height: 200, objectFit: 'cover', objectPosition: 'center', borderRadius: 12, display: 'block' }} />
               </div>
             )}
             <div style={{ fontSize: 21, fontWeight: 700, color: '#17191e', lineHeight: 1.3 }}>
@@ -348,11 +349,16 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 落到：{targetMeta.label}
               </div>
             </div>
-            {qrDataUrl && (
-              <div style={{ width: 78, height: 78, padding: 4, borderRadius: 8, background: '#ffffff', border: '1px solid rgba(23,25,30,0.14)', flexShrink: 0 }}>
-                <img src={qrDataUrl} alt="专属分享二维码" style={{ width: '100%', height: '100%', display: 'block' }} />
-              </div>
-            )}
+            <div style={{ width: 78, height: 78, padding: 4, borderRadius: 8, background: '#ffffff', border: '1px solid rgba(23,25,30,0.14)', flexShrink: 0 }}>
+              <InlineQrSvg
+                value={shareUrl}
+                fgColor="#17191e"
+                bgColor="#FFFFFF"
+                margin={1}
+                style={{ width: '100%', height: '100%', display: 'block' }}
+                ariaLabel="专属分享二维码"
+              />
+            </div>
           </div>
         </div>
       </div>

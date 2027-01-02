@@ -2007,6 +2007,9 @@ body,
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+  overscroll-behavior: contain;
   animation: tocFadeIn 0.18s ease both;
 }
 
@@ -2017,7 +2020,7 @@ body,
 
 .mobile-toc-sheet {
   width: min(420px, 100vw);
-  max-height: 70vh;
+  max-height: 76dvh;
   background: #faf6ee;
   border-radius: 20px 20px 0 0;
   box-shadow: 0 -14px 40px rgba(8, 18, 12, 0.28);
@@ -2025,6 +2028,8 @@ body,
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow: hidden;
+  pointer-events: auto;
   animation: tocSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -2039,6 +2044,7 @@ body,
   justify-content: space-between;
   padding-bottom: 10px;
   border-bottom: 1px dashed rgba(23, 25, 30, 0.14);
+  flex-shrink: 0;
 }
 
 .mobile-toc-title {
@@ -2083,11 +2089,17 @@ body,
 }
 
 .mobile-toc-list {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding-right: 2px;
+  padding-bottom: 12px;
+  pointer-events: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 

@@ -1,4 +1,44 @@
 @font-face {
+  font-family: 'Anton';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/fonts/anton-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Space Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/fonts/space-mono-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Space Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/assets/fonts/space-mono-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/assets/fonts/fraunces-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/assets/fonts/fraunces-700.woff2') format('woff2');
+}
+
+@font-face {
   font-family: 'Long Cang Local';
   font-style: normal;
   font-weight: 400;
@@ -41,13 +81,13 @@
   --accent-gold: #e5be54;
   --accent-gold-deep: #b88a24;
 
-  /* Typography */
-  --font-display: 'Anton', 'Noto Sans SC', 'PingFang SC', Impact, sans-serif;
-  --font-serif: 'Fraunces', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  /* Typography (fully self-hosted latin + native Chinese fallback stack, zero Google Fonts dependency) */
+  --font-display: 'Anton', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', Impact, sans-serif;
+  --font-serif: 'Fraunces', 'Songti SC', 'STSong', 'Noto Serif CJK SC', Georgia, serif;
   --font-mono: 'Space Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --font-grotesk: 'Inter Tight', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', system-ui, sans-serif;
-  --font-hand: 'Long Cang Local', 'Long Cang', 'HanziPen SC', 'Kaiti SC', 'STKaiti', 'Permanent Marker', cursive;
-  --font-extended: 'Archivo', 'Noto Sans SC', 'PingFang SC', sans-serif;
+  --font-grotesk: 'PingFang SC', 'Hiragino Sans GB', 'HarmonyOS Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-hand: 'Long Cang Local', 'HanziPen SC', 'Kaiti SC', 'STKaiti', cursive;
+  --font-extended: 'Anton', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif;
 
   /* Passport geometry */
   --page-w: 430px;
